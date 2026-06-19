@@ -2,7 +2,15 @@
   "permissions": {
     "allow": [
       "Bash(mkdir \"C:\\\\Users\\\\Yoshu\\\\Desktop\\\\Apps\\\\Almost Killed by Banking\\\\.claude\")",
-      "mcp__Claude_Preview__preview_start"
+      "mcp__Claude_Preview__preview_start",
+      "Bash(npm install *)",
+      "Bash(Select-Object -First 30)",
+      "Bash(git checkout *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)",
+      "Bash(gh pr create --title 'Modularize codebase with Vite and add computer-based quest system' --body ' *)",
+      "PowerShell(Get-Command gh -ErrorAction SilentlyContinue; where.exe gh 2>$null; Test-Path \"C:\\\\Program Files\\\\GitHub CLI\\\\gh.exe\"; Test-Path \"$env:LOCALAPPDATA\\\\GitHub CLI\\\\gh.exe\")"
     ]
   }
 }
