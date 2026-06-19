@@ -1,0 +1,924 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #0a0a0a;
+  color: #e0e0e0;
+  font-family: 'VT323', monospace;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
+#game-container {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+canvas#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0; left: 0;
+}
+
+#ui-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+#ui-overlay > * { pointer-events: auto; }
+
+/* ===== TITLE SCREEN ===== */
+#title-screen {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #0a1628 0%, #1a0a28 50%, #0a1628 100%);
+  z-index: 100;
+}
+#title-screen h1 {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 28px;
+  color: #ff4444;
+  text-shadow: 0 0 20px rgba(255,68,68,0.5), 2px 2px 0 #330000;
+  margin-bottom: 8px;
+  text-align: center;
+  line-height: 1.6;
+}
+#title-screen .subtitle {
+  font-size: 24px;
+  color: #888;
+  margin-bottom: 50px;
+}
+#title-screen .start-btn {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 16px;
+  color: #fff;
+  background: none;
+  border: 2px solid #ff4444;
+  padding: 15px 40px;
+  cursor: pointer;
+  animation: pulse 2s infinite;
+  transition: all 0.3s;
+}
+#title-screen .start-btn:hover {
+  background: #ff4444;
+  color: #000;
+}
+#title-screen .bank-logo {
+  font-size: 18px;
+  color: #4488ff;
+  margin-top: 40px;
+  opacity: 0.6;
+}
+
+/* ===== NAME INPUT ===== */
+#name-input-screen {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #0a1628 0%, #1a0a28 50%, #0a1628 100%);
+  z-index: 90;
+}
+#name-input-screen h2 {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 16px;
+  color: #ff4444;
+  margin-bottom: 30px;
+}
+#name-input-screen input {
+  font-family: 'VT323', monospace;
+  font-size: 28px;
+  color: #fff;
+  background: rgba(255,255,255,0.1);
+  border: 2px solid #ff4444;
+  padding: 10px 20px;
+  text-align: center;
+  outline: none;
+  width: 300px;
+}
+#name-input-screen .confirm-btn {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 12px;
+  color: #fff;
+  background: none;
+  border: 2px solid #ff4444;
+  padding: 12px 30px;
+  cursor: pointer;
+  margin-top: 20px;
+}
+#name-input-screen .confirm-btn:hover {
+  background: #ff4444;
+  color: #000;
+}
+
+/* ===== HUD ===== */
+#hud {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: none;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10px 20px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.7) 0%, transparent 100%);
+  z-index: 20;
+}
+#hud .dept-info {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 11px;
+  color: #4488ff;
+}
+#hud .dept-info .dept-full {
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  color: #666;
+  margin-top: 2px;
+}
+#hud .score-info { text-align: right; }
+#hud .score-bar {
+  width: 200px;
+  height: 16px;
+  background: #1a1a2e;
+  border: 1px solid #333;
+  margin-top: 4px;
+}
+#hud .score-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff4444, #44ff44);
+  transition: width 0.5s ease;
+}
+#hud .score-text {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 10px;
+  color: #aaa;
+}
+#hud .semester-info {
+  font-size: 18px;
+  color: #888;
+  text-align: center;
+}
+
+/* ===== DIALOG BOX ===== */
+#dialog-box {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  display: none;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,0.9) 20%, rgba(0,0,20,0.95));
+  padding: 20px 30px 30px;
+  z-index: 30;
+}
+#dialog-box .speaker {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 12px;
+  color: #ff8844;
+  margin-bottom: 8px;
+}
+#dialog-box .text {
+  font-size: 26px;
+  color: #e0e0e0;
+  line-height: 1.4;
+  min-height: 60px;
+  margin-bottom: 10px;
+}
+#dialog-box .continue-hint {
+  font-size: 16px;
+  color: #555;
+  animation: pulse 1.5s infinite;
+  text-align: right;
+}
+
+/* ===== CHOICES ===== */
+#choices-container {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  display: none;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,0.95) 15%);
+  padding: 20px 30px 30px;
+  z-index: 30;
+}
+#choices-container .choice-prompt {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 12px;
+  color: #ff8844;
+  margin-bottom: 15px;
+}
+#choices-container .choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.choice-btn {
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  color: #ccc;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid #333;
+  padding: 12px 20px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+}
+.choice-btn:hover {
+  background: rgba(255,68,68,0.15);
+  border-color: #ff4444;
+  color: #fff;
+  transform: translateX(5px);
+}
+
+/* ===== CUTSCENE ===== */
+#cutscene-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: none;
+  background: rgba(0,0,0,0.92);
+  z-index: 50;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#cutscene-overlay .cutscene-title {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 20px;
+  color: #ff4444;
+  margin-bottom: 15px;
+  opacity: 0;
+  animation: fadeInUp 1s forwards;
+}
+#cutscene-overlay .cutscene-subtitle {
+  font-size: 28px;
+  color: #888;
+  opacity: 0;
+  animation: fadeInUp 1s 0.5s forwards;
+}
+#cutscene-overlay .cutscene-text {
+  font-size: 24px;
+  color: #aaa;
+  margin-top: 30px;
+  max-width: 600px;
+  line-height: 1.5;
+  white-space: pre-line;
+  opacity: 0;
+  animation: fadeInUp 1s 1s forwards;
+}
+#cutscene-overlay .cutscene-continue {
+  font-size: 18px;
+  color: #555;
+  margin-top: 40px;
+  opacity: 0;
+  animation: pulse 1.5s 2s infinite, fadeInUp 1s 2s forwards;
+}
+
+/* ===== GAME OVER ===== */
+#game-over-screen {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: none;
+  background: rgba(139,0,0,0.9);
+  z-index: 100;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+#game-over-screen h1 {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 36px;
+  color: #ff0000;
+  text-shadow: 0 0 30px rgba(255,0,0,0.8);
+  margin-bottom: 20px;
+}
+#game-over-screen .reason {
+  font-size: 28px;
+  color: #ffaaaa;
+  margin-bottom: 40px;
+  text-align: center;
+  max-width: 500px;
+}
+#game-over-screen .restart-btn,
+.restart-btn {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 14px;
+  color: #fff;
+  background: none;
+  border: 2px solid #ff4444;
+  padding: 15px 40px;
+  cursor: pointer;
+}
+.restart-btn:hover {
+  background: #ff4444;
+  color: #000;
+}
+
+/* ===== NOTIFICATION ===== */
+#notification {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 22px;
+  padding: 10px 30px;
+  border-radius: 4px;
+  z-index: 40;
+  display: none;
+  transition: opacity 0.3s;
+}
+#notification.positive { background: rgba(0,100,0,0.9); color: #44ff44; border: 1px solid #44ff44; }
+#notification.negative { background: rgba(100,0,0,0.9); color: #ff4444; border: 1px solid #ff4444; }
+#notification.neutral  { background: rgba(0,0,100,0.9); color: #4488ff; border: 1px solid #4488ff; }
+
+/* ===== LOADING BAR (DEVAP) ===== */
+#loading-bar {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  display: none;
+  z-index: 35;
+  text-align: center;
+}
+#loading-bar .bar-container {
+  width: 300px;
+  height: 20px;
+  background: #1a1a2e;
+  border: 1px solid #333;
+}
+#loading-bar .bar-fill {
+  height: 100%;
+  background: #ff4444;
+  width: 0%;
+  transition: width 0.1s linear;
+}
+#loading-bar .bar-text {
+  font-size: 18px;
+  color: #888;
+  margin-top: 8px;
+}
+
+/* ===== QUIZ ===== */
+#quiz-container {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.92);
+  z-index: 45;
+}
+#quiz-container .quiz-title {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 14px;
+  color: #4488ff;
+  margin-bottom: 25px;
+}
+#quiz-container .quiz-question {
+  font-size: 28px;
+  color: #e0e0e0;
+  margin-bottom: 25px;
+  max-width: 600px;
+  text-align: center;
+  line-height: 1.4;
+}
+#quiz-container .quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 500px;
+}
+.quiz-option {
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  color: #ccc;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid #333;
+  padding: 12px 20px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+}
+.quiz-option:hover {
+  background: rgba(68,136,255,0.15);
+  border-color: #4488ff;
+  color: #fff;
+}
+.quiz-option.correct { background: rgba(0,150,0,0.3); border-color: #44ff44; color: #44ff44; }
+.quiz-option.wrong   { background: rgba(150,0,0,0.3); border-color: #ff4444; color: #ff4444; }
+
+/* ===== INTERACTION PROMPT ===== */
+#interaction-prompt {
+  position: absolute;
+  bottom: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  z-index: 25;
+}
+#interaction-prompt span {
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  color: #44ff44;
+  background: rgba(0,0,0,0.75);
+  padding: 8px 20px;
+  border: 1px solid #44ff44;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+/* ===== CONTROLS HINT ===== */
+#controls-hint {
+  position: absolute;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  color: rgba(255,255,255,0.3);
+  display: none;
+  z-index: 15;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ===== NPC NAME TAGS (CSS2DRenderer) ===== */
+.npc-nametag {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 8px;
+  color: #fff;
+  background: rgba(0,0,0,0.65);
+  padding: 3px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+  border-bottom: 2px solid var(--npc-color, #4488ff);
+}
+
+.quest-marker {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 20px;
+  color: #ffcc00;
+  pointer-events: none;
+  animation: questBounce 1s infinite, questBlink 0.6s infinite;
+  text-shadow: 0 0 12px rgba(255,204,0,0.8), 0 0 24px rgba(255,204,0,0.4);
+}
+
+.npc-nametag.has-quest {
+  border-bottom-color: #ffcc00;
+  animation: nametagGlow 1s infinite;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes questBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes questBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+@keyframes nametagGlow {
+  0%, 100% { box-shadow: 0 0 6px rgba(255,204,0,0.6); }
+  50% { box-shadow: 0 0 14px rgba(255,204,0,1); }
+}
+
+/* ===== COMPUTER SCREEN UI ===== */
+#computer-screen {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.4);
+  z-index: 55;
+}
+.cs-monitors {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  width: 92%;
+  height: 78%;
+  gap: 0;
+}
+.cs-monitor {
+  flex: 1;
+  display: flex;
+  max-width: 50%;
+}
+.cs-gap {
+  width: 6px;
+  background: #111;
+  flex-shrink: 0;
+}
+.cs-bezel {
+  flex: 1;
+  background: #1a1a1a;
+  border: 3px solid #222;
+  border-radius: 4px;
+  padding: 4px;
+  display: flex;
+  box-shadow: 0 0 30px rgba(0,0,0,0.5), inset 0 0 10px rgba(0,0,0,0.3);
+}
+.cs-screen {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: #0a1628;
+  border-radius: 2px;
+}
+
+/* Boot */
+.cs-boot {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #0a0a12;
+}
+.cs-boot-right {
+  background: #0a0a12;
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+}
+.cs-boot-logo {
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(20px, 4vw, 42px);
+  color: #4488ff;
+  text-shadow: 0 0 20px rgba(68,136,255,0.6);
+  margin-bottom: 6px;
+}
+.cs-boot-sub {
+  font-size: clamp(10px, 1.5vw, 16px);
+  color: #556;
+  margin-bottom: 30px;
+}
+.cs-boot-bar {
+  width: 60%;
+  max-width: 240px;
+  height: 6px;
+  background: #1a1a2e;
+  border: 1px solid #333;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.cs-boot-fill {
+  height: 100%;
+  width: 0%;
+  background: #4488ff;
+  transition: width 0.08s linear;
+  border-radius: 3px;
+}
+.cs-boot-msg {
+  font-size: clamp(9px, 1.2vw, 13px);
+  color: #445;
+  margin-top: 12px;
+}
+
+/* Desktop */
+.cs-desktop {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: none;
+  flex-direction: column;
+}
+.cs-wallpaper {
+  flex: 1;
+  background: linear-gradient(135deg, #0a1a3a 0%, #0d2244 40%, #0a1628 100%);
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.cs-wallpaper::after {
+  content: 'AKB';
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(30px, 6vw, 60px);
+  color: rgba(68,136,255,0.06);
+}
+.cs-wallpaper-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cs-icons {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.cs-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 70px;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+.cs-icon:hover {
+  background: rgba(255,255,255,0.1);
+}
+.cs-icon-img {
+  font-size: clamp(20px, 3vw, 32px);
+  margin-bottom: 4px;
+}
+.cs-icon-name {
+  font-size: clamp(9px, 1vw, 11px);
+  color: #ccc;
+  text-align: center;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+  line-height: 1.3;
+}
+
+/* Taskbar */
+.cs-taskbar {
+  height: 32px;
+  background: linear-gradient(180deg, #1a2a44, #0d1a2e);
+  border-top: 1px solid #2a3a5a;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.cs-start {
+  font-size: clamp(9px, 1vw, 12px);
+  color: #8af;
+  padding: 2px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.cs-start:hover { background: rgba(255,255,255,0.1); }
+.cs-taskbar-apps { flex: 1; display: flex; gap: 4px; }
+.cs-taskbar-item {
+  font-size: clamp(9px, 1vw, 11px);
+  color: #aaa;
+  background: rgba(255,255,255,0.05);
+  padding: 2px 10px;
+  border-radius: 2px;
+}
+.cs-taskbar-item.active {
+  color: #fff;
+  background: rgba(68,136,255,0.2);
+  border-bottom: 2px solid #4488ff;
+}
+.cs-clock {
+  font-size: clamp(9px, 1vw, 12px);
+  color: #888;
+}
+
+/* App window */
+.cs-app-view {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: none;
+  flex-direction: column;
+  background: #0d1a2e;
+}
+.cs-win-titlebar {
+  height: 30px;
+  background: linear-gradient(180deg, #1a2a44, #15203a);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  border-bottom: 1px solid #2a3a5a;
+  flex-shrink: 0;
+}
+.cs-win-title {
+  font-size: clamp(9px, 1vw, 12px);
+  color: #aac;
+}
+.cs-win-buttons {
+  display: flex;
+  gap: 8px;
+}
+.cs-win-btn {
+  font-size: 12px;
+  color: #667;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.cs-win-btn:hover { color: #aaa; }
+.cs-win-close:hover { color: #ff4444; }
+.cs-win-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: #0f1826;
+}
+
+/* Ticket */
+.cs-ticket {
+  background: #141e30;
+  border: 1px solid #2a3a5a;
+  border-radius: 6px;
+  padding: 16px;
+}
+.cs-ticket-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.cs-badge {
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(7px, 0.9vw, 10px);
+  color: #ff8844;
+  background: rgba(255,136,68,0.15);
+  border: 1px solid rgba(255,136,68,0.3);
+  padding: 4px 10px;
+  border-radius: 3px;
+  animation: pulse 2s infinite;
+}
+.cs-badge-blue {
+  color: #4488ff;
+  background: rgba(68,136,255,0.15);
+  border-color: rgba(68,136,255,0.3);
+}
+.cs-ticket-id {
+  font-size: clamp(9px, 1vw, 12px);
+  color: #556;
+}
+.cs-ticket-desc {
+  font-size: clamp(14px, 1.8vw, 20px);
+  color: #dde;
+  line-height: 1.5;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #1a2a40;
+}
+.cs-ticket-label {
+  font-size: clamp(9px, 1vw, 11px);
+  color: #556;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.cs-ticket-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cs-opt {
+  font-family: 'VT323', monospace;
+  font-size: clamp(14px, 1.6vw, 19px);
+  color: #bbc;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid #2a3a5a;
+  padding: 10px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+}
+.cs-opt:hover {
+  background: rgba(68,136,255,0.1);
+  border-color: #4488ff;
+  color: #fff;
+  transform: translateX(3px);
+}
+.cs-opt-disabled {
+  opacity: 0.35;
+  cursor: default;
+  transform: none !important;
+}
+.cs-opt-good {
+  opacity: 1 !important;
+  background: rgba(0,180,0,0.15) !important;
+  border-color: #44cc44 !important;
+  color: #44cc44 !important;
+}
+.cs-opt-bad {
+  opacity: 1 !important;
+  background: rgba(180,0,0,0.15) !important;
+  border-color: #ff4444 !important;
+  color: #ff4444 !important;
+}
+.cs-opt-neutral {
+  opacity: 1 !important;
+  background: rgba(68,136,255,0.15) !important;
+  border-color: #4488ff !important;
+  color: #4488ff !important;
+}
+.cs-ticket-resp {
+  margin-top: 14px;
+  padding: 12px;
+  background: rgba(68,136,255,0.08);
+  border-left: 3px solid #4488ff;
+  border-radius: 0 4px 4px 0;
+  font-size: clamp(12px, 1.4vw, 16px);
+  color: #8ac;
+  line-height: 1.4;
+  animation: fadeInUp 0.4s ease;
+}
+
+/* Empty state */
+.cs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #445;
+  font-size: clamp(14px, 1.8vw, 20px);
+  gap: 10px;
+}
+.cs-empty-icon {
+  font-size: clamp(28px, 4vw, 48px);
+  opacity: 0.5;
+}
+
+/* Terminal */
+.cs-terminal {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: clamp(10px, 1.2vw, 14px);
+  color: #ccc;
+  line-height: 1.6;
+}
+
+/* Right monitor welcome */
+.cs-welcome {
+  text-align: center;
+}
+.cs-welcome-logo {
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(24px, 5vw, 48px);
+  color: rgba(68,136,255,0.15);
+  margin-bottom: 12px;
+}
+.cs-welcome-line {
+  width: 60px;
+  height: 2px;
+  background: rgba(68,136,255,0.2);
+  margin: 0 auto 12px;
+}
+.cs-welcome-text {
+  font-size: clamp(10px, 1.3vw, 15px);
+  color: #335;
+}
+.cs-welcome-dept {
+  font-size: clamp(12px, 1.5vw, 18px);
+  color: #4488ff;
+  margin-top: 6px;
+  opacity: 0.6;
+}
+
+/* Right notification */
+.cs-notif {
+  background: #141e30;
+  border: 1px solid #2a3a5a;
+  border-radius: 8px;
+  padding: 24px;
+  text-align: center;
+  max-width: 80%;
+  animation: fadeInUp 0.5s ease;
+}
+.cs-notif-icon {
+  font-size: clamp(24px, 4vw, 40px);
+  margin-bottom: 10px;
+}
+.cs-notif-title {
+  font-family: 'Press Start 2P', cursive;
+  font-size: clamp(8px, 1vw, 12px);
+  color: #ff8844;
+  margin-bottom: 8px;
+}
+.cs-notif-text {
+  font-size: clamp(12px, 1.5vw, 18px);
+  color: #aab;
+  line-height: 1.5;
+}
+
+/* Stand up hint */
+.cs-hint {
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  color: rgba(68,255,68,0.6);
+  margin-top: 12px;
+  padding: 4px 16px;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(68,255,68,0.3);
+  border-radius: 4px;
+}
