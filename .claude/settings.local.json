@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir \"C:\\\\Users\\\\Yoshu\\\\Desktop\\\\Apps\\\\Almost Killed by Banking\\\\.claude\")",
+      "mcp__Claude_Preview__preview_start"
+    ]
+  }
+}

@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Almost Killed by Banking</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #0a0a0a;
+  color: #e0e0e0;
+  font-family: 'VT323', monospace;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
+#game-container {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+#ui-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+#ui-overlay > * {
+  pointer-events: auto;
+}
+
+#title-screen {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #0a1628 0%, #1a0a28 50%, #0a1628 100%);
+  z-index: 100;
+}
+
+#title-screen h1 {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 28px;
+  color: #ff4444;
+  text-shadow: 0 0 20px rgba(255,68,68,0.5), 2px 2px 0 #330000;
+  margin-bottom: 8px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+#title-screen .subtitle {
+  font-family: 'VT323', monospace;
+  font-size: 24px;
+  color: #888;
+  margin-bottom: 50px;
+}
+
+#title-screen .start-btn {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 16px;
+  color: #fff;
+  background: none;
+  border: 2px solid #ff4444;
+  padding: 15px 40px;
+  cursor: pointer;
+  animation: pulse 2s infinite;
+  transition: all 0.3s;
+}
+
+#title-screen .start-btn:hover {
+  background: #ff4444;
+  color: #000;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+#title-screen .bank-logo {
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  color: #4488ff;
+  margin-top: 40px;
+  opacity: 0.6;
+}
+
+#hud {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: none;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10px 20px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, transparent 100%);
+  z-index: 20;
+}
+
+#hud .dept-info {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 11px;
+  color: #4488ff;
+}
+
+#hud .dept-info .dept-full {
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  color: #666;
+  margin-top: 2px;
+}
+
+#hud .score-info {
+  text-align: right;
+}
+
+#hud .score-bar {
+  width: 200px;
+  height: 16px;
+  background: #1a1a2e;
+  border: 1px solid #333;
+  margin-top: 4px;
+  position: relative;
+}
+
+#hud .score-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff4444, #44ff44);
+  transition: width 0.5s ease;
+}
+
+#hud .score-text {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 10px;
+  color: #aaa;
+}
+
+#hud .semester-info {
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  color: #888;
+  text-align: center;
+}
+
+#dialog-box {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  display: none;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,0.9) 20%, rgba(0,0,20,0.95));
+  padding: 20px 30px 30px;
+  z-index: 30;
+}
+
+#dialog-box .speaker {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 12px;
+  color: #ff8844;
+  margin-bottom: 8px;
+}
+
+#dialog-box .text {
+  font-family: 'VT323', monospace;
+  font-size: 26px;
+  color: #e0e0e0;
+  line-height: 1.4;
+  min-height: 60px;
+  margin-bottom: 10px;
+}
+
+#dialog-box .continue-hint {
+  font-family: 'VT323', monospace;
+  font-size: 16px;
+  color: #555;
+  animation: pulse 1.5s infinite;
+  text-align: right;
+}
+
+#choices-container {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  display: none;
+  background: linear-gradient(180deg, transparent, rgba(0,0,0,0.95) 15%);
+  padding: 20px 30px 30px;
+  z-index: 30;
+}
+
+#choices-container .choice-prompt {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 12px;
+  color: #ff8844;
+  margin-bottom: 15px;
+}
+
+#choices-container .choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#choices-container .choice-btn {
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  color: #ccc;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid #333;
+  padding: 12px 20px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+}
+
+#choices-container .choice-btn:hover {
+  background: rgba(255,68,68,0.15);
+  border-color: #ff4444;
+  color: #fff;
+  transform: translateX(5px);
+}
+
+#choices-container .choice-btn .score-hint {
+  float: right;
+  font-size: 16px;
+  color: #555;
+}
+
+#cutscene-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: none;
+  background: #000;
+  z-index: 50;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+#cutscene-overlay .cutscene-title {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 20px;
+  color: #ff4444;
+  margin-bottom: 15px;
+  opacity: 0;
+  animation: fadeInUp 1s forwards;
+}
+
+#cutscene-overlay .cutscene-subtitle {
+  font-family: 'VT323', monospace;
+  font-size: 28px;
+  color: #888;
+  opacity: 0;
+  animation: fadeInUp 1s 0.5s forwards;
+}
+
+#cutscene-overlay .cutscene-text {
+  font-family: 'VT323', monospace;
+  font-size: 24px;
+  color: #aaa;
+  margin-top: 30px;
+  max-width: 600px;
+  line-height: 1.5;
+  opacity: 0;
+  animation: fadeInUp 1s 1s forwards;
+}
+
+#cutscene-overlay .cutscene-continue {
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  color: #555;
+  margin-top: 40px;
+  animation: pulse 1.5s infinite;
+  opacity: 0;
+  animation: pulse 1.5s 2s infinite, fadeInUp 1s 2s forwards;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#game-over-screen {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: none;
+  background: rgba(139,0,0,0.9);
+  z-index: 100;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-over-screen h1 {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 36px;
+  color: #ff0000;
+  text-shadow: 0 0 30px rgba(255,0,0,0.8);
+  margin-bottom: 20px;
+}
+
+#game-over-screen .reason {
+  font-family: 'VT323', monospace;
+  font-size: 28px;
+  color: #ffaaaa;
+  margin-bottom: 40px;
+  text-align: center;
+  max-width: 500px;
+}
+
+#game-over-screen .restart-btn {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 14px;
+  color: #fff;
+  background: none;
+  border: 2px solid #ff4444;
+  padding: 15px 40px;
+  cursor: pointer;
+}
+
+#game-over-screen .restart-btn:hover {
+  background: #ff4444;
+  color: #000;
+}
+
+#notification {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  padding: 10px 30px;
+  border-radius: 4px;
+  z-index: 40;
+  display: none;
+  transition: opacity 0.3s;
+}
+
+#notification.positive {
+  background: rgba(0,100,0,0.9);
+  color: #44ff44;
+  border: 1px solid #44ff44;
+}
+
+#notification.negative {
+  background: rgba(100,0,0,0.9);
+  color: #ff4444;
+  border: 1px solid #ff4444;
+}
+
+#notification.neutral {
+  background: rgba(0,0,100,0.9);
+  color: #4488ff;
+  border: 1px solid #4488ff;
+}
+
+#loading-bar {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: none;
+  z-index: 35;
+  text-align: center;
+}
+
+#loading-bar .bar-container {
+  width: 300px;
+  height: 20px;
+  background: #1a1a2e;
+  border: 1px solid #333;
+}
+
+#loading-bar .bar-fill {
+  height: 100%;
+  background: #ff4444;
+  width: 0%;
+  transition: width 0.1s linear;
+}
+
+#loading-bar .bar-text {
+  font-family: 'VT323', monospace;
+  font-size: 18px;
+  color: #888;
+  margin-top: 8px;
+}
+
+#portrait-box {
+  position: absolute;
+  bottom: 160px;
+  left: 30px;
+  width: 80px;
+  height: 80px;
+  border: 2px solid #ff8844;
+  background: #1a1a2e;
+  display: none;
+  z-index: 31;
+  overflow: hidden;
+}
+
+#portrait-box canvas {
+  width: 100%;
+  height: 100%;
+}
+
+#name-input-screen {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #0a1628 0%, #1a0a28 50%, #0a1628 100%);
+  z-index: 90;
+}
+
+#name-input-screen h2 {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 16px;
+  color: #ff4444;
+  margin-bottom: 30px;
+}
+
+#name-input-screen input {
+  font-family: 'VT323', monospace;
+  font-size: 28px;
+  color: #fff;
+  background: rgba(255,255,255,0.1);
+  border: 2px solid #ff4444;
+  padding: 10px 20px;
+  text-align: center;
+  outline: none;
+  width: 300px;
+}
+
+#name-input-screen .confirm-btn {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 12px;
+  color: #fff;
+  background: none;
+  border: 2px solid #ff4444;
+  padding: 12px 30px;
+  cursor: pointer;
+  margin-top: 20px;
+}
+
+#name-input-screen .confirm-btn:hover {
+  background: #ff4444;
+  color: #000;
+}
+
+#quiz-container {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.92);
+  z-index: 45;
+}
+
+#quiz-container .quiz-title {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 14px;
+  color: #4488ff;
+  margin-bottom: 25px;
+}
+
+#quiz-container .quiz-question {
+  font-family: 'VT323', monospace;
+  font-size: 28px;
+  color: #e0e0e0;
+  margin-bottom: 25px;
+  max-width: 600px;
+  text-align: center;
+  line-height: 1.4;
+}
+
+#quiz-container .quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 500px;
+}
+
+#quiz-container .quiz-option {
+  font-family: 'VT323', monospace;
+  font-size: 22px;
+  color: #ccc;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid #333;
+  padding: 12px 20px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+}
+
+#quiz-container .quiz-option:hover {
+  background: rgba(68,136,255,0.15);
+  border-color: #4488ff;
+  color: #fff;
+}
+
+#quiz-container .quiz-option.correct {
+  background: rgba(0,150,0,0.3);
+  border-color: #44ff44;
+  color: #44ff44;
+}
+
+#quiz-container .quiz-option.wrong {
+  background: rgba(150,0,0,0.3);
+  border-color: #ff4444;
+  color: #ff4444;
+}
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="game-canvas"></canvas>
+
+  <div id="ui-overlay">
+    <div id="title-screen">
+      <h1>ALMOST KILLED<br>BY BANKING</h1>
+      <div class="subtitle">Eine Informatik-Lehre bei der AKB</div>
+      <button class="start-btn" onclick="startGame()">LEHRE STARTEN</button>
+      <div class="bank-logo">Aargauische Kantonalbank — IT Abteilung</div>
+    </div>
+
+    <div id="name-input-screen">
+      <h2>WIE HEISST DU?</h2>
+      <input type="text" id="player-name-input" placeholder="Dein Name..." maxlength="20">
+      <button class="confirm-btn" onclick="confirmName()">BESTÄTIGEN</button>
+    </div>
+
+    <div id="hud">
+      <div class="dept-info">
+        <span id="hud-dept">DISD</span>
+        <div class="dept-full" id="hud-dept-full">Service Desk</div>
+      </div>
+      <div class="semester-info" id="hud-semester">1. Lehrjahr — 1. Semester</div>
+      <div class="score-info">
+        <div class="score-text">PERFORMANCE</div>
+        <div class="score-bar">
+          <div class="score-fill" id="score-fill" style="width: 50%"></div>
+        </div>
+        <div class="score-text" id="score-text">50 / 100</div>
+      </div>
+    </div>
+
+    <div id="dialog-box">
+      <div class="speaker" id="dialog-speaker">Marc</div>
+      <div class="text" id="dialog-text"></div>
+      <div class="continue-hint" id="dialog-hint">Drücke LEERTASTE oder klicke...</div>
+    </div>
+
+    <div id="choices-container">
+      <div class="choice-prompt" id="choice-prompt">Was machst du?</div>
+      <div class="choices" id="choices-list"></div>
+    </div>
+
+    <div id="cutscene-overlay">
+      <div class="cutscene-title" id="cutscene-title"></div>
+      <div class="cutscene-subtitle" id="cutscene-subtitle"></div>
+      <div class="cutscene-text" id="cutscene-text"></div>
+      <div class="cutscene-continue">Drücke LEERTASTE...</div>
+    </div>
+
+    <div id="game-over-screen">
+      <h1>GEKÜNDIGT!</h1>
+      <div class="reason" id="game-over-reason">Deine Leistung war ungenügend.</div>
+      <button class="restart-btn" onclick="location.reload()">NOCHMAL VERSUCHEN</button>
+    </div>
+
+    <div id="notification"></div>
+
+    <div id="loading-bar">
+      <div class="bar-container"><div class="bar-fill" id="loading-fill"></div></div>
+      <div class="bar-text" id="loading-text">DEVAP lädt...</div>
+    </div>
+
+    <div id="quiz-container">
+      <div class="quiz-title" id="quiz-title">AUFGABE</div>
+      <div class="quiz-question" id="quiz-question"></div>
+      <div class="quiz-options" id="quiz-options"></div>
+    </div>
+
+    <div id="portrait-box"><canvas id="portrait-canvas" width="80" height="80"></canvas></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+const portraitCanvas = document.getElementById('portrait-canvas');
+const portraitCtx = portraitCanvas.getContext('2d');
+
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ============ GAME STATE ============
+const STATE = {
+  playerName: 'Lehrling',
+  currentDept: 0,
+  score: 50,
+  totalScore: 0,
+  relationships: {},
+  flags: {},
+  questIndex: 0,
+  phase: 'title', // title, nameInput, cutscene, explore, dialog, choice, quiz, gameOver, victory
+  deptScores: {},
+  sprachChoice: null,
+  wunschChoice: null,
+  markusPLore: 0,
+  hugoPatienceScore: 0,
+  gleisbierAttended: false,
+  devapCrashes: 0,
+  sprintReviewSurvived: false,
+};
+
+const DEPTS = [
+  { id: 'DISD', name: 'Service Desk', year: 1, sem: 1, color: '#4488ff', pa: 'Marc' },
+  { id: 'CDAN', name: 'Data Warehouse', year: 1, sem: 2, color: '#44bbaa', pa: 'Koray' },
+  { id: 'DIAC', name: 'Application Management', year: 2, sem: 3, color: '#bb44aa', pa: 'Sabrina' },
+  { id: 'DIIA', name: 'Automation & Integration', year: 2, sem: 4, color: '#ffaa44', pa: 'Taulant' },
+  { id: 'SPRACH', name: 'Sprachaufenthalt', year: 3, sem: 5, color: '#44cc44', pa: null },
+  { id: 'DDPA', name: 'Product & Assets', year: 3, sem: 6, color: '#cc6644', pa: 'Florian' },
+  { id: 'DIIA2', name: 'Automation & Integration', year: 4, sem: 7, color: '#ffaa44', pa: 'Taulant' },
+  { id: 'WUNSCH', name: 'Wunscheinsatz', year: 4, sem: 8, color: '#ff44ff', pa: null },
+];
+
+// ============ CHARACTER DATA ============
+const CHARACTERS = {
+  marc: { name: 'Marc', color: '#4488ff', role: 'Praxisausbildner DISD', hair: '#3a2a1a', shirt: '#4488ff' },
+  salvatore: { name: 'Salvatore', color: '#55aa55', role: 'DISD', hair: '#1a1a1a', shirt: '#55aa55' },
+  lucia: { name: 'Lucia', color: '#cc55cc', role: 'DISD', hair: '#8B4513', shirt: '#cc55cc' },
+  hugo: { name: 'Hugo', color: '#aa8833', role: 'DISD — 25+ Jahre Erfahrung', hair: '#888', shirt: '#aa8833' },
+  marcD: { name: 'Marc D.', color: '#5577bb', role: 'DISD', hair: '#2a1a0a', shirt: '#5577bb' },
+  koray: { name: 'Koray', color: '#44bbaa', role: 'Praxisausbildner CDAN', hair: '#1a1a1a', shirt: '#44bbaa' },
+  andreas: { name: 'Andreas', color: '#66aa66', role: 'CDAN', hair: '#4a3a2a', shirt: '#66aa66' },
+  tim: { name: 'Tim', color: '#6688bb', role: 'CDAN', hair: '#3a2a1a', shirt: '#6688bb' },
+  markusP: { name: 'Markus P.', color: '#ff6633', role: 'CDAN — Lebt in Ticino & Zofingen', hair: '#3a3a3a', shirt: '#ff6633' },
+  thomas: { name: 'Thomas', color: '#7799aa', role: 'CDAN', hair: '#2a2a2a', shirt: '#7799aa' },
+  ilonka: { name: 'Ilonka', color: '#bb77cc', role: 'CDAN', hair: '#5a3a2a', shirt: '#bb77cc' },
+  sabrina: { name: 'Sabrina', color: '#bb44aa', role: 'Praxisausbildnerin DIAC', hair: '#4a2a1a', shirt: '#bb44aa' },
+  simon: { name: 'Simon', color: '#6677cc', role: 'DIAC', hair: '#2a2a2a', shirt: '#6677cc' },
+  vuko: { name: 'Vuko', color: '#88aa44', role: 'DIAC', hair: '#1a1a1a', shirt: '#88aa44' },
+  marcF: { name: 'Marc F.', color: '#5588aa', role: 'DIAC', hair: '#3a2a1a', shirt: '#5588aa' },
+  victor: { name: 'Victor', color: '#aa7744', role: 'DIAC', hair: '#2a1a0a', shirt: '#aa7744' },
+  blertim: { name: 'Blertim', color: '#44aa88', role: 'DIAC', hair: '#1a1a1a', shirt: '#44aa88' },
+  taulant: { name: 'Taulant', color: '#ffaa44', role: 'Praxisausbildner DIIA', hair: '#1a1a1a', shirt: '#ffaa44' },
+  konsti: { name: 'Konsti', color: '#77bb55', role: 'DIIA', hair: '#3a3a2a', shirt: '#77bb55' },
+  beat: { name: 'Beat', color: '#aa8855', role: 'DIIA', hair: '#5a4a3a', shirt: '#aa8855' },
+  schneidi: { name: 'Schneidi', color: '#5599bb', role: 'DIIA', hair: '#2a2a2a', shirt: '#5599bb' },
+  beni: { name: 'Beni', color: '#88bb44', role: 'DIIA', hair: '#4a3a2a', shirt: '#88bb44' },
+  petros: { name: 'Petros', color: '#bb7744', role: 'DIIA', hair: '#1a1a1a', shirt: '#bb7744' },
+  kevin: { name: 'Kevin', color: '#55aacc', role: 'DIIA', hair: '#3a2a1a', shirt: '#55aacc' },
+  florian: { name: 'Florian', color: '#cc6644', role: 'Praxisausbildner DDPA', hair: '#3a2a1a', shirt: '#cc6644' },
+  jan: { name: 'Jan', color: '#66bb88', role: 'DDPA', hair: '#2a2a2a', shirt: '#66bb88' },
+  christoph: { name: 'Christoph', color: '#8877cc', role: 'DDPA', hair: '#4a3a2a', shirt: '#8877cc' },
+  isabelle: { name: 'Isabelle', color: '#cc66aa', role: 'DDPA', hair: '#6a3a2a', shirt: '#cc66aa' },
+  maren: { name: 'Maren', color: '#77bbaa', role: 'DDPA', hair: '#5a4a3a', shirt: '#77bbaa' },
+  martin: { name: 'Martin', color: '#aa9955', role: 'DDPA', hair: '#3a3a3a', shirt: '#aa9955' },
+};
+
+// ============ QUEST DATA ============
+
+function getQuests(deptIndex) {
+  const dept = DEPTS[deptIndex];
+  const pName = STATE.playerName;
+
+  switch(dept.id) {
+    case 'DISD': return [
+      // INTRO
+      { type: 'cutscene', title: 'SEMESTER 1', subtitle: 'DISD — Service Desk', text: `Dein erster Tag als Informatik-Lehrling bei der AKB.\nDu betrittst das Gebäude mit klopfendem Herzen.\nDie IT-Abteilung... hier beginnt alles.` },
+      { type: 'dialog', speaker: 'marc', lines: [
+        `Willkommen ${pName}! Ich bin Marc, dein Praxisausbildner im Service Desk.`,
+        `Hier bei DISD sind wir die erste Anlaufstelle für alle IT-Probleme der Bank.`,
+        `Chat, Telefon, E-Mail — alles landet bei uns. URO, Eligamo, Windows-Probleme...`,
+        `Ich stell dir mal das Team vor.`
+      ]},
+      { type: 'dialog', speaker: 'salvatore', lines: [`Hey ${pName}! Ich bin Salvatore. Wenn du Fragen hast, komm einfach.`] },
+      { type: 'dialog', speaker: 'lucia', lines: [`Hallo! Ich bin Lucia. Keine Sorge, die ersten Wochen sind immer chaotisch.`] },
+      { type: 'dialog', speaker: 'hugo', lines: [
+        `So so, ein neuer Lehrling. Ich bin Hugo.`,
+        `Ich bin seit über 25 Jahren hier. Ich hab diese Abteilung gesehen, bevor es E-Mail gab.`,
+        `Damals haben wir noch Tickets auf Papier geschrieben... Ach, die guten alten Zeiten.`
+      ]},
+      { type: 'dialog', speaker: 'marcD', lines: [`Hi ${pName}! Marc D. hier. Nicht verwechseln mit dem Chef-Marc, haha.`] },
+
+      // QUEST 1: First ticket
+      { type: 'dialog', speaker: 'marc', lines: [`Okay ${pName}, dein erstes Ticket ist da. Ein Mitarbeiter kann sich nicht einloggen.`] },
+      { type: 'choice', prompt: 'Ein Mitarbeiter ruft an: "Ich kann mich nicht bei Windows einloggen!"', choices: [
+        { text: '"Haben Sie Ihr Passwort kürzlich geändert? Versuchen Sie das alte Passwort."', score: 8, response: 'Gut gedacht! Er hatte das Passwort vergessen.' },
+        { text: '"Haben Sie den Computer schon neugestartet?"', score: 5, response: 'Klassiker. Hat aber nicht geholfen — es war das Passwort.' },
+        { text: '"Da kann ich nix machen, wenden Sie sich an Ihren Vorgesetzten."', score: -10, response: 'Marc schaut dich entsetzt an. Das ist genau unser Job!' },
+      ]},
+
+      // QUEST 2: URO Banking Software
+      { type: 'quiz', title: 'URO BANKING SOFTWARE', question: 'Ein Berater meldet: "URO zeigt Fehlermeldung 4012 beim Kontoabschluss." Was ist der erste Schritt?', options: [
+        { text: 'URO Cache leeren und neu starten', correct: true },
+        { text: 'Sofort an die Entwickler eskalieren', correct: false },
+        { text: 'Den Berater bitten morgen nochmal zu versuchen', correct: false },
+        { text: 'URO deinstallieren und neu installieren', correct: false },
+      ], scoreRight: 10, scoreWrong: -5 },
+
+      // QUEST 3: Hugo story choice
+      { type: 'dialog', speaker: 'hugo', lines: [
+        `${pName}, komm mal her. Ich muss dir was erzählen.`,
+        `1998, als wir noch mit Novell NetWare gearbeitet haben...`,
+        `Da gab es einen Bug, der hat alle Drucker im ganzen Gebäude gleichzeitig...`
+      ]},
+      { type: 'choice', prompt: 'Hugo erzählt eine seiner legendären Geschichten. Was machst du?', choices: [
+        { text: 'Aufmerksam zuhören und Fragen stellen', score: 10, flag: 'hugo_patience', response: 'Hugo strahlt. "Endlich jemand der zuhört!" Er wird sich an deine Geduld erinnern.' },
+        { text: 'Höflich zuhören aber nebenbei Tickets abarbeiten', score: 3, response: 'Hugo merkt es, sagt aber nichts. Immerhin bist du produktiv.' },
+        { text: '"Sorry Hugo, ich hab gerade keine Zeit."', score: -5, response: 'Hugo ist enttäuscht. Er wollte dir was Wichtiges beibringen.' },
+      ]},
+
+      // QUEST 4: Access rights
+      { type: 'dialog', speaker: 'lucia', lines: [
+        `${pName}, wir haben eine Anfrage: Jemand braucht Zugang zu einem vertraulichen Laufwerk.`,
+        `Aber der Antrag wurde nicht vom Vorgesetzten unterschrieben...`
+      ]},
+      { type: 'choice', prompt: 'Ein Mitarbeiter will Zugang zu vertraulichen Daten ohne Genehmigung vom Vorgesetzten.', choices: [
+        { text: 'Zugang verweigern und den korrekten Prozess erklären', score: 12, response: 'Richtig! Compliance ist bei einer Bank extrem wichtig. Marc ist beeindruckt.' },
+        { text: 'Zugang trotzdem geben — der Mitarbeiter klingt dringend', score: -15, response: 'FALSCH! Bei einer Bank gibt man NIE Zugang ohne Genehmigung! Marc ist schockiert.' },
+        { text: 'Den Vorgesetzten des Mitarbeiters direkt anrufen', score: 8, response: 'Proaktiv! Der Vorgesetzte bestätigt und du kannst den Zugang einrichten.' },
+      ]},
+
+      // QUEST 5: Angry caller
+      { type: 'dialog', speaker: 'salvatore', lines: [`Achtung ${pName}... Leitung 3 ist ein sehr wütender Abteilungsleiter. Viel Glück.`] },
+      { type: 'choice', prompt: '"WAS IST DAS FÜR EIN LADEN?! MEIN OUTLOOK GEHT SEIT 2 STUNDEN NICHT!"', choices: [
+        { text: '"Ich verstehe Ihre Frustration. Lassen Sie mich das sofort anschauen."', score: 10, response: 'Der Anrufer beruhigt sich. Professionell reagiert!' },
+        { text: '"Haben Sie schon neugestartet? Das löst 90% aller Probleme."', score: 4, response: 'Stimmt zwar, aber der Ton... Er fühlt sich nicht ernst genommen.' },
+        { text: '"Bitte beruhigen Sie sich erst mal, so kann ich Ihnen nicht helfen."', score: -3, response: 'Er wird noch wütender. Nicht die beste Strategie.' },
+      ]},
+
+      // QUEST 6: Eligamo
+      { type: 'quiz', title: 'ELIGAMO', question: 'Ein Benutzer hat sich bei Eligamo ausgesperrt. Was prüfst du zuerst?', options: [
+        { text: 'Ob der Account gesperrt ist und ggf. entsperren', correct: true },
+        { text: 'Eligamo komplett neu installieren', correct: false },
+        { text: 'Den Benutzer bitten einen neuen Account zu erstellen', correct: false },
+      ], scoreRight: 8, scoreWrong: -5 },
+
+      // END OF DEPT
+      { type: 'dialog', speaker: 'marc', lines: [
+        `${pName}, das Semester neigt sich dem Ende zu.`,
+        `Zeit für dein Abschlussgespräch. Setz dich.`
+      ]},
+      { type: 'abschluss' },
+    ];
+
+    case 'CDAN': return [
+      { type: 'cutscene', title: 'SEMESTER 2', subtitle: 'CDAN — Data Warehouse', text: `Neues Semester, neue Abteilung.\nDu wechselst ins Data Warehouse Team.\nSQL, SSIS, Power BI — eine neue Welt erwartet dich.` },
+      { type: 'dialog', speaker: 'koray', lines: [
+        `Hey ${pName}, willkommen bei CDAN! Ich bin Koray, dein Praxisausbildner.`,
+        `Hier geht es um Daten. Wir bauen Pipelines, schreiben SQL, und machen Reporting.`,
+        `Lass mich dir das Team vorstellen.`
+      ]},
+      { type: 'dialog', speaker: 'andreas', lines: [`Moin ${pName}! Andreas hier. Ich zeig dir nachher unsere SSIS Packages.`] },
+      { type: 'dialog', speaker: 'tim', lines: [`Hi! Tim. Wenn du Hilfe mit SQL brauchst, komm zu mir.`] },
+      { type: 'dialog', speaker: 'markusP', lines: [
+        `Ciao ${pName}! Ich bin Markus P.`,
+        `Ja, ich wohne im Tessin. Und in Zofingen. Frag nicht.`,
+        `...okay, im Keller in Zofingen. Aber nur unter der Woche!`
+      ]},
+      { type: 'dialog', speaker: 'thomas', lines: [`Hey! Thomas. Willkommen im Team.`] },
+      { type: 'dialog', speaker: 'ilonka', lines: [`Hallo ${pName}! Ilonka. Schön dass du da bist!`] },
+
+      // QUEST: SQL Challenge
+      { type: 'quiz', title: 'SQL CHALLENGE', question: 'Schreibe eine Abfrage: Alle Kunden die im letzten Monat mehr als 10\'000 CHF überwiesen haben. Welches SQL ist korrekt?', options: [
+        { text: 'SELECT * FROM transactions WHERE amount > 10000 AND date >= DATEADD(month, -1, GETDATE())', correct: true },
+        { text: 'SELECT * FROM transactions WHERE amount = 10000', correct: false },
+        { text: 'SELECT amount FROM customers WHERE transactions > 10000', correct: false },
+        { text: 'GET ALL transactions BIGGER 10000 LAST MONTH', correct: false },
+      ], scoreRight: 10, scoreWrong: -5 },
+
+      // Markus P. lore 1: Steuererklärung
+      { type: 'dialog', speaker: 'markusP', lines: [
+        `Hey ${pName}, du glaubst nicht was mir passiert ist.`,
+        `Ich musste eine GANZE WOCHE Ferien nehmen für meine Steuererklärung!`,
+        `Eine ganze Woche! Weisst du warum?`
+      ]},
+      { type: 'choice', prompt: 'Markus P. erzählt von seiner Steuererklärung...', choices: [
+        { text: '"Warum denn? Das dauert doch normalerweise einen Nachmittag."', score: 3, flag: 'markus_steuer', response: 'Markus P. grinst: "Weil ich sie auf ITALIENISCH mache! Ich bin im Tessin gemeldet." Du: "Aber... du sprichst doch gar kein Italienisch?" Markus: "EBEN!"' },
+        { text: '"Weil du sie auf Italienisch machst obwohl du kein Italienisch kannst?"', score: 8, flag: 'markus_steuer', response: 'Markus P. starrt dich an. "Woher weisst du das?!" Er ist gleichzeitig beeindruckt und beunruhigt.' },
+        { text: '"Keine Ahnung, erzähl."', score: 3, flag: 'markus_steuer', response: 'Markus: "Ich mach sie auf Italienisch. Im Tessin. Obwohl ich kein Wort Italienisch kann. Google Translate ist mein Steuerberater." Er lacht. Du bist dir nicht sicher ob er Witze macht.' },
+      ]},
+
+      // QUEST: SSIS Package
+      { type: 'dialog', speaker: 'andreas', lines: [
+        `${pName}, wir haben ein Problem. Ein SSIS Package ist letzte Nacht fehlgeschlagen.`,
+        `Die Daten aus dem Quellsystem wurden nicht ins Data Warehouse geladen.`
+      ]},
+      { type: 'choice', prompt: 'Ein SSIS Package ist fehlgeschlagen. Was machst du?', choices: [
+        { text: 'Logs prüfen, Fehlermeldung analysieren, Connection String checken', score: 10, response: 'Perfekt! Der Connection String war abgelaufen. Schnell gefunden und behoben!' },
+        { text: 'Das Package einfach nochmal laufen lassen', score: 2, response: 'Es schlägt wieder fehl. Gleicher Fehler. Du hättest zuerst die Logs lesen sollen.' },
+        { text: 'Koray fragen was man machen soll', score: 4, response: 'Koray hilft dir, aber merkt an dass du zuerst selbst die Logs hättest prüfen sollen.' },
+      ]},
+
+      // QUEST: Power BI
+      { type: 'quiz', title: 'POWER BI REPORTING', question: 'Dein Vorgesetzter will einen Report über die monatlichen Transaktionsvolumen. Welche Visualisierung ist am besten?', options: [
+        { text: 'Balkendiagramm mit Monaten auf X-Achse und Volumen auf Y-Achse', correct: true },
+        { text: 'Kreisdiagramm mit allen Monaten', correct: false },
+        { text: 'Eine einzelne Zahl mit dem Durchschnitt', correct: false },
+      ], scoreRight: 8, scoreWrong: -3 },
+
+      // Markus P. lore 2: Zofingen & Baumhaus
+      { type: 'dialog', speaker: 'tim', lines: [`Hey ${pName}, wusstest du dass Markus eine... interessante Beziehung zu Zofingen hat?`] },
+      { type: 'dialog', speaker: 'markusP', lines: [
+        `ZOFINGEN! Sprich mich nicht auf Zofingen an!`,
+        `Ich hatte da mal ein Baumhaus. Als Kind. Mit einem Kollege.`,
+        `Das schönste Baumhaus in ganz Zofingen!`,
+        `Und dann... ist es abgebrannt. Einfach so. Weg.`,
+        `Seitdem... seitdem ist Zofingen für mich gestorben.`,
+        `...Aber ich wohne trotzdem da. Im Keller. Ist billiger als Tessin unter der Woche.`
+      ]},
+
+      // QUEST: Data quality
+      { type: 'choice', prompt: 'Du findest inkonsistente Daten in einer wichtigen Tabelle. Einige Einträge haben NULL-Werte wo keine sein sollten.', choices: [
+        { text: 'Problem dokumentieren, Koray informieren, und Datenbereinigung vorschlagen', score: 12, response: 'Koray ist beeindruckt. "Genau so macht man das! Datenqualität ist König."' },
+        { text: 'Die NULL-Werte einfach mit 0 ersetzen', score: -8, response: 'NEIN! Das verfälscht die Reports! Koray erklärt dir warum das eine Katastrophe wäre.' },
+        { text: 'Ignorieren — wahrscheinlich nicht so wichtig', score: -10, response: 'Die fehlerhaften Daten landen im Monatsreport. Peinlich.' },
+      ]},
+
+      { type: 'dialog', speaker: 'koray', lines: [`${pName}, gutes Semester. Zeit für dein Abschlussgespräch.`] },
+      { type: 'abschluss' },
+    ];
+
+    case 'DIAC': return [
+      { type: 'cutscene', title: 'SEMESTER 3', subtitle: 'DIAC — Application Management', text: `2. Lehrjahr. Du bist kein Neuling mehr.\nDIAC — hier landest alles was der Service Desk nicht lösen konnte.\n2nd Level Support, externe Partner, und... Gleisbier.` },
+      { type: 'dialog', speaker: 'sabrina', lines: [
+        `Hey ${pName}! Sabrina hier, deine Praxisausbildnerin.`,
+        `Bei DIAC sind wir die zweite Eskalationsstufe.`,
+        `Was DISD nicht lösen kann, kommt zu uns.`,
+        `Wir arbeiten viel mit externen Partnern zusammen. Professionelles Auftreten ist Pflicht.`
+      ]},
+      { type: 'dialog', speaker: 'simon', lines: [`Hey ${pName}! Simon. Ich bin hier für die kniffligen Fälle zuständig.`] },
+      { type: 'dialog', speaker: 'vuko', lines: [`Yo ${pName}! Willkommen bei den Profis. Ich bin Vuko. Bier nach der Arbeit? Gleisbier ist Tradition hier.`] },
+      { type: 'dialog', speaker: 'marcF', lines: [`Marc F. — ja, noch ein Marc bei der AKB. Willkommen!`] },
+      { type: 'dialog', speaker: 'victor', lines: [`Victor. Wenn du bei externen Calls unsicher bist, frag einfach.`] },
+      { type: 'dialog', speaker: 'blertim', lines: [`Hey! Blertim. Die Tickets können hier richtig komplex sein, aber das Team ist stark.`] },
+
+      // QUEST: Escalated ticket from DISD
+      { type: 'dialog', speaker: 'sabrina', lines: [
+        `${pName}, hier kommt ein eskaliertes Ticket vom Service Desk.`,
+        STATE.flags.hugo_patience ? `Übrigens, Hugo von DISD hat mir erzählt dass du ein geduldiger Zuhörer bist. Gut so.` : ``,
+        `Ein ganzes Team kann nicht auf ihre Applikation zugreifen. Seit heute Morgen.`
+      ].filter(l => l) },
+      { type: 'choice', prompt: 'Ein ganzes Team (15 Leute) kann seit heute Morgen nicht auf ihre Applikation zugreifen. Was machst du?', choices: [
+        { text: 'Server-Status checken, dann Netzwerk-Logs prüfen, dann beim Hersteller nachfragen', score: 12, response: 'Systematisch! Der Application Server war abgestürzt. Schnell neugestartet.' },
+        { text: 'Alle 15 Leute einzeln anrufen und ihre Symptome erfragen', score: 2, response: 'Das dauert ewig. Simon sagt: "Wenn 15 Leute betroffen sind, ist es ein Server-Problem, nicht 15 Client-Probleme."' },
+        { text: 'Ticket zurück an DISD eskalieren — ist nicht unser Problem', score: -10, response: 'Sabrina: "WIR sind die Eskalation. Es gibt kein zurück." Peinlich.' },
+      ]},
+
+      // QUEST: External partner call
+      { type: 'dialog', speaker: 'marcF', lines: [
+        `${pName}, du hast einen Call mit dem externen Software-Partner in 10 Minuten.`,
+        `Es geht um einen Bug in deren Banking-Modul. Sei professionell.`
+      ]},
+      { type: 'choice', prompt: 'Im Call mit dem externen Partner: "Wir können den Fehler auf unserer Seite nicht reproduzieren."', choices: [
+        { text: '"Ich sende Ihnen unsere Logs und Screenshots mit den genauen Schritten zur Reproduktion."', score: 12, response: 'Perfekt! Mit den Logs finden sie den Bug sofort. Der Partner ist beeindruckt von deiner Gründlichkeit.' },
+        { text: '"Das liegt sicher an Ihrem Code. Bitte fixen Sie das."', score: -8, response: 'Sabrina nimmt dich nach dem Call zur Seite: "So redet man NICHT mit Partnern."' },
+        { text: '"Okay, dann ist es wohl kein Bug."', score: -5, response: 'Victor schüttelt den Kopf. "Nur weil SIE es nicht reproduzieren können heisst es nicht dass es keinen Bug gibt."' },
+      ]},
+
+      // QUEST: Gleisbier!
+      { type: 'dialog', speaker: 'vuko', lines: [
+        `Feierabend! Gleisbier-Zeit, ${pName}!`,
+        `Das ganze Team geht. Kommst du mit?`
+      ]},
+      { type: 'choice', prompt: 'Das Team geht nach der Arbeit ins Gleisbier. Was machst du?', choices: [
+        { text: 'Mitgehen! Teambuilding ist wichtig.', score: 8, flag: 'gleisbier', response: 'Gute Entscheidung! Du lernst das Team von einer anderen Seite kennen. Simon erzählt Witze, Vuko bestellt eine Runde.' },
+        { text: 'Nein danke, ich muss noch lernen.', score: 0, response: 'Fleissig, aber du verpasst eine gute Gelegenheit das Team besser kennenzulernen.' },
+      ]},
+
+      // QUEST: Complex bug
+      { type: 'quiz', title: 'BUG ANALYSIS', question: 'Ein Benutzer meldet: "Die Applikation stürzt ab wenn ich einen Umlaut (ä, ö, ü) im Suchfeld eingebe." Was ist die wahrscheinlichste Ursache?', options: [
+        { text: 'Encoding-Problem (UTF-8 vs. Latin-1)', correct: true },
+        { text: 'Die Tastatur ist kaputt', correct: false },
+        { text: 'Der Benutzer hat keine Berechtigung für Umlaute', correct: false },
+        { text: 'Windows Update fehlt', correct: false },
+      ], scoreRight: 10, scoreWrong: -5 },
+
+      { type: 'dialog', speaker: 'sabrina', lines: [`Super Semester ${pName}. Abschlussgespräch time.`] },
+      { type: 'abschluss' },
+    ];
+
+    case 'DIIA': case 'DIIA2': return [
+      { type: 'cutscene', title: dept.id === 'DIIA' ? 'SEMESTER 4' : 'SEMESTER 7', subtitle: 'DIIA — Automation & Integration', text: dept.id === 'DIIA' ?
+        `Willkommen in der Entwicklung.\nJava, MuleSoft, Postman, Sprint Reviews...\nUnd der legendäre DEVAP.` :
+        `Du bist zurück bei DIIA. Diesmal als erfahrener Lehrling.\nDie DEVAPs sind immer noch langsam.\nNatürlich.`
+      },
+      { type: 'dialog', speaker: 'taulant', lines: [
+        `${pName}! ${dept.id === 'DIIA2' ? 'Willkommen zurück!' : 'Willkommen bei DIIA!'} Ich bin Taulant, dein Praxisausbildner.`,
+        `Wir entwickeln hier APIs und Integrationen. Java, MuleSoft Anypoint.`,
+        `Ach ja, und wir haben DEVAPs. Die Remote Desktops für die Entwicklung.`,
+        `Die sind... naja... du wirst sehen.`
+      ]},
+      { type: 'dialog', speaker: 'konsti', lines: [`Hey ${pName}! Konsti hier. Tipp: Spar dir die Nerven und starte DEVAP BEVOR du Kaffee holst.`] },
+      { type: 'dialog', speaker: 'beat', lines: [`Beat. Willkommen im Team. Die DEVAPs sind... naja, du wirst schon sehen.`] },
+      { type: 'dialog', speaker: 'schneidi', lines: [`Schneidi. Die DEVAPs sind heute besonders langsam. Also ein normaler Tag.`] },
+      { type: 'dialog', speaker: 'beni', lines: [`Beni. Ich bin zuständig für die Postman Tests. Mein Beileid im Voraus.`] },
+      { type: 'dialog', speaker: 'petros', lines: [`Petros. Schön dass du da bist — wir können jede Hilfe gebrauchen.`] },
+      { type: 'dialog', speaker: 'kevin', lines: [`Kevin! Wenn Sprint Reviews zu lang werden, sitzen wir das zusammen durch.`] },
+
+      // DEVAP Experience
+      { type: 'dialog', speaker: 'taulant', lines: [`Okay ${pName}, log dich in den DEVAP ein. Wir müssen eine API bauen.`] },
+      { type: 'devap_loading' },
+      { type: 'choice', prompt: 'DEVAP braucht 15 Minuten zum Starten. Was machst du während du wartest?', choices: [
+        { text: 'Dokumentation lesen und den API-Entwurf vorbereiten', score: 10, response: 'Produktiv! Als DEVAP endlich lädt bist du schon vorbereitet.' },
+        { text: 'Dich bei Beat und Schneidi über DEVAP beschweren', score: 3, flag: 'devap_complaint', response: 'Beat: "Willkommen im Club. Wir beschweren uns seit Jahren." Schneidi: "Management sagt: nächstes Quartal. Seit 2019."' },
+        { text: 'Einfach warten und auf den Bildschirm starren', score: 0, response: '15 Minuten deines Lebens. Weg. Für immer. DEVAP zeigt 43% und friert ein.' },
+      ]},
+
+      // Java Challenge
+      { type: 'quiz', title: 'JAVA CHALLENGE', question: 'Du musst eine REST API schreiben. Welcher HTTP Status Code ist korrekt für "Ressource erfolgreich erstellt"?', options: [
+        { text: '201 Created', correct: true },
+        { text: '200 OK', correct: false },
+        { text: '301 Moved Permanently', correct: false },
+        { text: '404 Not Found', correct: false },
+      ], scoreRight: 10, scoreWrong: -5 },
+
+      // Sprint Review Survival
+      { type: 'dialog', speaker: 'taulant', lines: [
+        `Sprint Review in 5 Minuten. Alle müssen teilnehmen.`,
+        `Es wird... lang.`
+      ]},
+      { type: 'dialog', speaker: 'kevin', lines: [`*flüstert* Letzte Woche hat das Review 2 Stunden gedauert. Für 3 User Stories.`] },
+      { type: 'choice', prompt: 'Das Sprint Review dauert jetzt schon 90 Minuten. Jemand diskutiert die Farbe eines Buttons. Was machst du?', choices: [
+        { text: 'Aufmerksam bleiben und konstruktive Kommentare einbringen', score: 8, flag: 'sprint_survived', response: 'Taulant nickt anerkennend. Die meisten schlafen nach 60 Minuten ein.' },
+        { text: 'Heimlich auf dem Handy Reddit browsen', score: 0, response: 'Beni bemerkt es und grinst. "Rookie. Mach das Handy unter den Tisch."' },
+        { text: 'Vorschlagen das Meeting abzukürzen', score: 5, response: 'Petros: "Das haben wir alle schon versucht." Aber Taulant schätzt deinen Mut.' },
+      ]},
+
+      // Postman Testing Hell
+      { type: 'dialog', speaker: 'beni', lines: [
+        `${pName}, du musst heute die Postman Tests für die neue API schreiben.`,
+        `Fair warning: Es ist... mühsam.`
+      ]},
+      { type: 'quiz', title: 'POSTMAN TESTING', question: 'Dein API Test gibt Status 500 zurück obwohl der Code korrekt aussieht. Was prüfst du?', options: [
+        { text: 'Die Testumgebung und Environment Variables in Postman prüfen', correct: true },
+        { text: 'Den Test einfach nochmal laufen lassen', correct: false },
+        { text: 'Den Status Code in der Assertion auf 500 ändern damit der Test grün wird', correct: false },
+      ], scoreRight: 10, scoreWrong: -8 },
+
+      // MuleSoft
+      { type: 'choice', prompt: 'Du baust einen MuleSoft Anypoint Flow. Der Datamapper funktioniert nicht wie erwartet.', choices: [
+        { text: 'DataWeave Expression überprüfen und die Transformation debuggen', score: 10, response: 'Gefunden! Ein Tippfehler im DataWeave. Klassiker.' },
+        { text: 'Den ganzen Flow löschen und von vorne anfangen', score: -3, response: 'Konsti: "Bro, du hättest nur die eine Transformation fixen müssen..."' },
+        { text: 'Taulant fragen ob er das für dich macht', score: -5, response: 'Taulant: "Du musst das selbst lernen. Ich zeig dir wie man debugged."' },
+      ]},
+
+      // DEVAP Crash
+      { type: 'dialog', speaker: 'schneidi', lines: [
+        `Oh nein. Nicht schon wieder.`,
+        `DEVAP ist abgestürzt. Mitten in der Arbeit.`,
+        `Ich hab seit 2 Stunden nicht gespeichert.`
+      ]},
+      { type: 'choice', prompt: 'Dein DEVAP ist auch abgestürzt. Du hattest ungespeicherte Änderungen.', choices: [
+        { text: '*Tief durchatmen* und DEVAP neustarten. Git hat hoffentlich den letzten Commit.', score: 8, response: 'Du hast vor 30 Minuten committed. Nur 30 Minuten Arbeit verloren. Könnte schlimmer sein.' },
+        { text: 'Wütend auf den Tisch hauen und "DEVAP!" schreien', score: 3, flag: 'devap_rage', response: 'Beat vom anderen Ende des Büros: "DEVAP!" Petros: "DEVAP!" Es wird zum Team-Ritual. Zusammen leiden verbindet.' },
+        { text: 'Ein Ticket an das Infrastruktur-Team schreiben', score: 5, response: 'Das Ticket wird "acknowledged". Keine Lösung in Sicht. Business as usual.' },
+      ]},
+
+      // Daily Standup
+      { type: 'dialog', speaker: 'taulant', lines: [`Daily Standup, ${pName}. Was hast du gestern gemacht?`] },
+      { type: 'choice', prompt: 'Im Daily Standup: Was reportest du?', choices: [
+        { text: '"API Endpoints implementiert, Tests geschrieben, ein DEVAP-Absturz hat mich 30 Min gekostet."', score: 10, response: 'Ehrlich und präzise. Taulant schätzt die Transparenz.' },
+        { text: '"Alles gut, mache weiter wie gestern."', score: 2, response: 'Taulant: "Das ist nicht sehr informativ, ${pName}. Spezifischer bitte."' },
+        { text: '"Ich war hauptsächlich damit beschäftigt DEVAP zum Laufen zu bringen."', score: 5, response: 'Kevin nickt verständnisvoll. Beat murmelt: "Same."' },
+      ]},
+
+      { type: 'dialog', speaker: 'taulant', lines: [`Gutes Semester ${pName}. Abschlussgespräch.`] },
+      { type: 'abschluss' },
+    ];
+
+    case 'SPRACH': return [
+      { type: 'cutscene', title: 'SPRACHAUFENTHALT', subtitle: '2 Wochen im Ausland', text: `Halbzeit der Lehre! Zeit für den Sprachaufenthalt.\nZwei Wochen in einer fremden Stadt.\nZeit zum Lernen, Erleben, und Durchatmen.` },
+      { type: 'choice', prompt: 'Wohin willst du für deinen Sprachaufenthalt?', choices: [
+        { text: '🇫🇷 Nizza (Französisch)', score: 0, flag: 'sprach_french', response: 'Bonjour! Ab an die Côte d\'Azur!' },
+        { text: '🇬🇧 London (Englisch)', score: 0, flag: 'sprach_english', response: 'Cheerio! Ab nach London!' },
+      ]},
+      { type: 'sprach_quizzes' },
+      { type: 'cutscene', title: 'SPRACHAUFENTHALT', subtitle: 'Geschafft!', text: `Zwei unvergessliche Wochen.\nNeue Sprachkenntnisse, neue Erfahrungen.\nZurück zur AKB — es wird ernst.` },
+    ];
+
+    case 'DDPA': return [
+      { type: 'cutscene', title: 'SEMESTER 6', subtitle: 'DDPA — Product & Assets', text: `3. Lehrjahr. Du bist jetzt ein Senior-Lehrling.\nDDPA — hier wird direkt am Banking-System gearbeitet.\nAvaloq Parametrierung. Das Herz der Bank.` },
+      { type: 'dialog', speaker: 'florian', lines: [
+        `Willkommen bei DDPA, ${pName}! Ich bin Florian.`,
+        `Hier parametrieren wir Avaloq — das Core Banking System.`,
+        `Jeder Fehler hier kann echte Auswirkungen auf Bankprodukte haben.`,
+        `Also: konzentriert arbeiten.`
+      ]},
+      { type: 'dialog', speaker: 'jan', lines: [`Hey ${pName}! Jan hier. Avaloq Scripting ist am Anfang weird, aber du gewöhnst dich dran.`] },
+      { type: 'dialog', speaker: 'christoph', lines: [`Christoph. Willkommen. Die Avaloq-Doku ist dein bester Freund hier.`] },
+      { type: 'dialog', speaker: 'isabelle', lines: [`Hallo! Isabelle. Keine Panik, wir fangen langsam an.`] },
+      { type: 'dialog', speaker: 'maren', lines: [`Maren. Vier-Augen-Prinzip ist hier heilig — gewöhn dich dran!`] },
+      { type: 'dialog', speaker: 'martin', lines: [`Martin. Willkommen bei DDPA. Hier zählt jede Kommastelle.`] },
+
+      // Avaloq Quiz
+      { type: 'quiz', title: 'AVALOQ BASICS', question: 'Was ist der Hauptzweck von Avaloq in einer Bank?', options: [
+        { text: 'Core Banking System — Verwaltung von Konten, Transaktionen, und Bankprodukten', correct: true },
+        { text: 'Ein E-Mail Programm für Banker', correct: false },
+        { text: 'Eine Programmiersprache wie Java', correct: false },
+      ], scoreRight: 8, scoreWrong: -5 },
+
+      // Parametrierung
+      { type: 'dialog', speaker: 'florian', lines: [
+        `${pName}, wir müssen ein neues Sparkonto-Produkt parametrieren.`,
+        `Zinssatz, Konditionen, Gebühren — alles muss stimmen.`
+      ]},
+      { type: 'choice', prompt: 'Du parametrierst ein neues Sparkonto. Der Zinssatz soll 1.5% sein, aber du hast aus Versehen 15% eingegeben.', choices: [
+        { text: 'Fehler sofort bemerken, korrigieren, und Florian informieren', score: 12, response: 'Florian: "Gut aufgepasst! 15% Zinsen hätten uns Millionen gekostet." Das war knapp!' },
+        { text: 'Direkt deployen ohne nochmal zu prüfen', score: -20, response: 'KATASTROPHE! 15% Zinsen auf allen neuen Sparkonten! Die Compliance-Abteilung rastet aus!' },
+        { text: 'Unsicher sein und Maren um eine Kontrolle bitten', score: 8, response: 'Maren findet den Fehler. "Immer Vier-Augen-Prinzip bei Parametrierungen!" Gut dass du gefragt hast.' },
+      ]},
+
+      // Avaloq Script
+      { type: 'quiz', title: 'AVALOQ SCRIPTING', question: 'Du musst ein Avaloq-Script schreiben das alle Konten mit negativem Saldo identifiziert. Was ist der richtige Ansatz?', options: [
+        { text: 'Avaloq Object Model nutzen, nach balance_val < 0 filtern', correct: true },
+        { text: 'Direkt in der Produktionsdatenbank ein SQL UPDATE ausführen', correct: false },
+        { text: 'Alle Konten einzeln in der GUI öffnen und manuell prüfen', correct: false },
+      ], scoreRight: 10, scoreWrong: -5 },
+
+      // Complex task
+      { type: 'dialog', speaker: 'martin', lines: [
+        `${pName}, ein Kundenberater meldet dass bei einem Produkt die Gebühren falsch berechnet werden.`,
+        `Wir müssen die Parametrierung überprüfen.`
+      ]},
+      { type: 'choice', prompt: 'Die Gebührenberechnung eines Bankprodukts ist fehlerhaft. Was machst du?', choices: [
+        { text: 'Die Parametrierung Schritt für Schritt durchgehen und mit der Spezifikation vergleichen', score: 10, response: 'Gefunden! Ein Datumsfeld war falsch konfiguriert. Die Gebühr wurde doppelt berechnet.' },
+        { text: 'Die Parametrierung komplett neu machen', score: 2, response: 'Funktioniert, aber Christoph sagt: "Wir müssen den Fehler VERSTEHEN, nicht einfach überschreiben."' },
+        { text: 'Den Kundenberater sagen dass es kein Fehler ist', score: -10, response: 'Es WAR ein Fehler. Der Kunde hat zu viel bezahlt. Das geht nicht bei einer Bank.' },
+      ]},
+
+      { type: 'dialog', speaker: 'florian', lines: [`Starkes Semester, ${pName}. Abschlussgespräch.`] },
+      { type: 'abschluss' },
+    ];
+
+    case 'WUNSCH': return [
+      { type: 'cutscene', title: 'SEMESTER 8', subtitle: 'Wunscheinsatz', text: `Letztes Semester. Du darfst wählen.\nWelche Abteilung hat dir am besten gefallen?\nZeig nochmal was du kannst.` },
+      { type: 'choice', prompt: 'Wunscheinsatz: In welche Abteilung willst du zurück?', choices: [
+        { text: 'DISD — Service Desk', score: 0, flag: 'wunsch_disd', response: 'Zurück zu den Wurzeln! Marc freut sich.' },
+        { text: 'CDAN — Data Warehouse', score: 0, flag: 'wunsch_cdan', response: 'Koray: "Willkommen zurück! Wir haben neue SSIS Packages für dich."' },
+        { text: 'DIAC — Application Management', score: 0, flag: 'wunsch_diac', response: 'Sabrina: "Schön dich wieder zu sehen! Gleisbier heute Abend?"' },
+        { text: 'DDPA — Product & Assets', score: 0, flag: 'wunsch_ddpa', response: 'Florian: "Ah, du willst mehr Avaloq? Mutig!"' },
+      ]},
+      { type: 'wunsch_quests' },
+      { type: 'cutscene', title: 'LEHRABSCHLUSS', subtitle: 'Geschafft!', text: `4 Jahre. 8 Semester. Unzählige Tickets, Bugs, und DEVAP-Abstürze.\nDu hast es geschafft.\n\nDu bist jetzt ausgelernter Informatiker bei der AKB.` },
+      { type: 'victory' },
+    ];
+  }
+  return [];
+}
+
+// ============ RENDERING ============
+
+const OFFICE_COLORS = {
+  DISD: { wall: '#1a2a4a', floor: '#2a2a3a', desk: '#4a3a2a', accent: '#4488ff' },
+  CDAN: { wall: '#1a3a3a', floor: '#2a2a3a', desk: '#4a3a2a', accent: '#44bbaa' },
+  DIAC: { wall: '#2a1a3a', floor: '#2a2a3a', desk: '#4a3a2a', accent: '#bb44aa' },
+  DIIA: { wall: '#2a2a1a', floor: '#2a2a3a', desk: '#4a3a2a', accent: '#ffaa44' },
+  DIIA2: { wall: '#2a2a1a', floor: '#2a2a3a', desk: '#4a3a2a', accent: '#ffaa44' },
+  SPRACH: { wall: '#1a3a2a', floor: '#3a3a2a', desk: '#4a3a2a', accent: '#44cc44' },
+  DDPA: { wall: '#2a1a1a', floor: '#2a2a3a', desk: '#4a3a2a', accent: '#cc6644' },
+  WUNSCH: { wall: '#2a1a2a', floor: '#2a2a3a', desk: '#4a3a2a', accent: '#ff44ff' },
+};
+
+function drawOffice(deptId) {
+  const colors = OFFICE_COLORS[deptId] || OFFICE_COLORS.DISD;
+
+  // Wall
+  ctx.fillStyle = colors.wall;
+  ctx.fillRect(0, 0, W, H * 0.55);
+
+  // Wall detail - panels
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 120) {
+    ctx.strokeRect(x + 10, 20, 100, H * 0.5);
+  }
+
+  // Window
+  ctx.fillStyle = 'rgba(100,150,200,0.15)';
+  ctx.fillRect(W * 0.3, 30, W * 0.4, H * 0.25);
+  ctx.strokeStyle = colors.accent;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(W * 0.3, 30, W * 0.4, H * 0.25);
+  ctx.beginPath();
+  ctx.moveTo(W * 0.5, 30);
+  ctx.lineTo(W * 0.5, 30 + H * 0.25);
+  ctx.stroke();
+
+  // Floor
+  ctx.fillStyle = colors.floor;
+  ctx.fillRect(0, H * 0.55, W, H * 0.45);
+
+  // Floor tiles
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  for (let x = 0; x < W; x += 60) {
+    for (let y = H * 0.55; y < H; y += 60) {
+      ctx.strokeRect(x, y, 60, 60);
+    }
+  }
+
+  // Desks
+  const deskY = H * 0.45;
+  for (let i = 0; i < 4; i++) {
+    const dx = W * 0.1 + i * (W * 0.22);
+    // Desk surface
+    ctx.fillStyle = colors.desk;
+    ctx.fillRect(dx, deskY, W * 0.18, 30);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(dx, deskY + 30, W * 0.18, 5);
+    // Monitor
+    ctx.fillStyle = '#111';
+    ctx.fillRect(dx + W * 0.05, deskY - 45, W * 0.08, 45);
+    ctx.fillStyle = '#1a2a3a';
+    ctx.fillRect(dx + W * 0.055, deskY - 40, W * 0.07, 35);
+    // Monitor stand
+    ctx.fillStyle = '#222';
+    ctx.fillRect(dx + W * 0.08, deskY, W * 0.02, 5);
+    // Keyboard
+    ctx.fillStyle = '#222';
+    ctx.fillRect(dx + W * 0.04, deskY + 8, W * 0.06, 12);
+  }
+
+  // AKB logo on wall
+  ctx.fillStyle = colors.accent;
+  ctx.globalAlpha = 0.15;
+  ctx.font = 'bold 60px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('AKB', W * 0.85, 80);
+  ctx.globalAlpha = 1;
+
+  // Dept sign
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(15, H * 0.55 + 10, 100, 30);
+  ctx.fillStyle = colors.accent;
+  ctx.font = '14px "Press Start 2P", monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(deptId, 25, H * 0.55 + 30);
+}
+
+function drawSprachBackground() {
+  if (STATE.flags.sprach_french) {
+    // Nice / Côte d'Azur
+    // Sky
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.6);
+    skyGrad.addColorStop(0, '#1a3a6a');
+    skyGrad.addColorStop(1, '#4a8abb');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H * 0.6);
+
+    // Sun
+    ctx.fillStyle = '#ffcc44';
+    ctx.beginPath();
+    ctx.arc(W * 0.8, H * 0.15, 40, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sea
+    const seaGrad = ctx.createLinearGradient(0, H * 0.4, 0, H * 0.6);
+    seaGrad.addColorStop(0, '#2266aa');
+    seaGrad.addColorStop(1, '#1a4488');
+    ctx.fillStyle = seaGrad;
+    ctx.fillRect(0, H * 0.4, W, H * 0.2);
+
+    // Promenade
+    ctx.fillStyle = '#c4a882';
+    ctx.fillRect(0, H * 0.6, W, H * 0.08);
+
+    // Palm trees
+    for (let i = 0; i < 5; i++) {
+      const px = W * 0.1 + i * W * 0.2;
+      ctx.fillStyle = '#5a3a1a';
+      ctx.fillRect(px - 4, H * 0.35, 8, H * 0.25);
+      ctx.fillStyle = '#2a8a3a';
+      for (let j = 0; j < 5; j++) {
+        ctx.beginPath();
+        ctx.ellipse(px + Math.cos(j * 1.2) * 25, H * 0.33, 30, 8, j * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Buildings (Nice style)
+    const bColors = ['#e8c8a0', '#d4a878', '#eedd99', '#ccaa77'];
+    for (let i = 0; i < 8; i++) {
+      const bx = i * W * 0.13;
+      const bh = 80 + Math.random() * 60;
+      ctx.fillStyle = bColors[i % bColors.length];
+      ctx.fillRect(bx, H * 0.6 - bh, W * 0.12, bh);
+      // Windows
+      ctx.fillStyle = 'rgba(100,150,200,0.4)';
+      for (let wy = 0; wy < bh - 15; wy += 20) {
+        for (let wx = 5; wx < W * 0.12 - 5; wx += 15) {
+          ctx.fillRect(bx + wx, H * 0.6 - bh + 10 + wy, 10, 12);
+        }
+      }
+    }
+
+    // Ground
+    ctx.fillStyle = '#3a3a3a';
+    ctx.fillRect(0, H * 0.68, W, H * 0.32);
+
+    // "NICE" text
+    ctx.fillStyle = '#fff';
+    ctx.globalAlpha = 0.1;
+    ctx.font = 'bold 80px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('NICE', W / 2, H * 0.85);
+    ctx.globalAlpha = 1;
+
+  } else {
+    // London
+    // Overcast sky
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.6);
+    skyGrad.addColorStop(0, '#3a3a4a');
+    skyGrad.addColorStop(1, '#5a5a6a');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H * 0.6);
+
+    // Clouds
+    ctx.fillStyle = 'rgba(150,150,160,0.3)';
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.ellipse(W * 0.1 + i * W * 0.17, 40 + i * 15, 60, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Big Ben
+    const bbx = W * 0.45;
+    ctx.fillStyle = '#8a7a5a';
+    ctx.fillRect(bbx, H * 0.1, 40, H * 0.5);
+    ctx.fillRect(bbx - 10, H * 0.1, 60, 20);
+    ctx.fillRect(bbx - 5, H * 0.5, 50, 20);
+    // Clock face
+    ctx.fillStyle = '#ddd';
+    ctx.beginPath();
+    ctx.arc(bbx + 20, H * 0.18, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#333';
+    ctx.beginPath();
+    ctx.arc(bbx + 20, H * 0.18, 2, 0, Math.PI * 2);
+    ctx.fill();
+    // Spire
+    ctx.fillStyle = '#6a5a4a';
+    ctx.beginPath();
+    ctx.moveTo(bbx + 5, H * 0.1);
+    ctx.lineTo(bbx + 20, H * 0.02);
+    ctx.lineTo(bbx + 35, H * 0.1);
+    ctx.fill();
+
+    // Parliament buildings
+    ctx.fillStyle = '#7a6a5a';
+    ctx.fillRect(0, H * 0.45, W, H * 0.15);
+    for (let i = 0; i < 15; i++) {
+      const bx = i * (W / 15);
+      ctx.fillRect(bx + 2, H * 0.42, W / 15 - 4, H * 0.18);
+      // Gothic windows
+      ctx.fillStyle = 'rgba(200,180,100,0.3)';
+      ctx.fillRect(bx + 8, H * 0.44, 8, 15);
+      ctx.fillStyle = '#7a6a5a';
+    }
+
+    // Thames
+    ctx.fillStyle = '#3a4a5a';
+    ctx.fillRect(0, H * 0.6, W, H * 0.08);
+
+    // Ground
+    ctx.fillStyle = '#2a2a2a';
+    ctx.fillRect(0, H * 0.68, W, H * 0.32);
+
+    // Red phone booth
+    ctx.fillStyle = '#cc2222';
+    ctx.fillRect(W * 0.15, H * 0.55, 20, 35);
+    ctx.fillStyle = '#aa1111';
+    ctx.fillRect(W * 0.15 + 2, H * 0.55 + 2, 16, 5);
+    ctx.fillStyle = 'rgba(200,200,200,0.3)';
+    ctx.fillRect(W * 0.15 + 4, H * 0.55 + 10, 12, 20);
+
+    // "LONDON" text
+    ctx.fillStyle = '#fff';
+    ctx.globalAlpha = 0.1;
+    ctx.font = 'bold 80px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('LONDON', W / 2, H * 0.85);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawCharacter(x, y, charId, scale = 1) {
+  const ch = CHARACTERS[charId];
+  if (!ch) return;
+  const s = scale;
+
+  // Body
+  ctx.fillStyle = ch.shirt;
+  ctx.fillRect(x - 12 * s, y - 20 * s, 24 * s, 30 * s);
+
+  // Head
+  ctx.fillStyle = '#ddb899';
+  ctx.fillRect(x - 10 * s, y - 38 * s, 20 * s, 20 * s);
+
+  // Hair
+  ctx.fillStyle = ch.hair;
+  ctx.fillRect(x - 11 * s, y - 40 * s, 22 * s, 8 * s);
+
+  // Eyes
+  ctx.fillStyle = '#222';
+  ctx.fillRect(x - 5 * s, y - 32 * s, 3 * s, 3 * s);
+  ctx.fillRect(x + 3 * s, y - 32 * s, 3 * s, 3 * s);
+
+  // Name tag
+  ctx.fillStyle = '#fff';
+  ctx.font = `${12 * s}px "VT323", monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillText(ch.name, x, y + 18 * s);
+}
+
+function drawPortrait(charId) {
+  const ch = CHARACTERS[charId];
+  if (!ch) return;
+  const pc = portraitCtx;
+  const pw = 80, ph = 80;
+
+  pc.fillStyle = '#1a1a2e';
+  pc.fillRect(0, 0, pw, ph);
+
+  // Head large
+  pc.fillStyle = '#ddb899';
+  pc.fillRect(15, 20, 50, 45);
+
+  // Hair
+  pc.fillStyle = ch.hair;
+  pc.fillRect(13, 15, 54, 15);
+
+  // Eyes
+  pc.fillStyle = '#222';
+  pc.fillRect(25, 35, 8, 6);
+  pc.fillRect(47, 35, 8, 6);
+
+  // Mouth
+  pc.fillStyle = '#aa6655';
+  pc.fillRect(30, 52, 20, 4);
+
+  // Shirt collar
+  pc.fillStyle = ch.shirt;
+  pc.fillRect(10, 65, 60, 15);
+
+  document.getElementById('portrait-box').style.display = 'block';
+  document.getElementById('portrait-box').style.borderColor = ch.color;
+}
+
+// ============ GAME LOGIC ============
+
+let currentQuests = [];
+let animFrame;
+let typewriterTimer;
+let isTyping = false;
+let fullText = '';
+let charIndex = 0;
+
+function startGame() {
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('name-input-screen').style.display = 'flex';
+  document.getElementById('player-name-input').focus();
+  STATE.phase = 'nameInput';
+}
+
+document.getElementById('player-name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') confirmName();
+});
+
+function confirmName() {
+  const name = document.getElementById('player-name-input').value.trim();
+  if (!name) return;
+  STATE.playerName = name;
+  document.getElementById('name-input-screen').style.display = 'none';
+  startDepartment(0);
+}
+
+function startDepartment(index) {
+  STATE.currentDept = index;
+  STATE.score = 50;
+  STATE.questIndex = 0;
+  currentQuests = getQuests(index);
+  updateHUD();
+  processQuest();
+}
+
+function updateHUD() {
+  const dept = DEPTS[STATE.currentDept];
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('hud-dept').textContent = dept.id === 'DIIA2' ? 'DIIA' : dept.id;
+  document.getElementById('hud-dept-full').textContent = dept.name;
+  document.getElementById('hud-semester').textContent = `${dept.year}. Lehrjahr — ${dept.sem}. Semester`;
+  document.getElementById('score-fill').style.width = Math.max(0, Math.min(100, STATE.score)) + '%';
+  document.getElementById('score-text').textContent = `${Math.round(STATE.score)} / 100`;
+
+  const fill = document.getElementById('score-fill');
+  if (STATE.score < 30) fill.style.background = '#ff4444';
+  else if (STATE.score < 60) fill.style.background = 'linear-gradient(90deg, #ff4444, #ffaa44)';
+  else fill.style.background = 'linear-gradient(90deg, #ffaa44, #44ff44)';
+}
+
+function processQuest() {
+  if (STATE.questIndex >= currentQuests.length) {
+    nextDepartment();
+    return;
+  }
+
+  const quest = currentQuests[STATE.questIndex];
+
+  // Render background
+  const dept = DEPTS[STATE.currentDept];
+  if (dept.id === 'SPRACH') {
+    if (STATE.flags.sprach_french || STATE.flags.sprach_english) {
+      drawSprachBackground();
+    } else {
+      drawOffice(dept.id);
+    }
+  } else {
+    drawOffice(dept.id === 'DIIA2' ? 'DIIA' : dept.id);
+  }
+
+  // Draw some team members in background
+  drawTeamMembers(dept.id);
+
+  switch (quest.type) {
+    case 'cutscene': showCutscene(quest); break;
+    case 'dialog': showDialog(quest); break;
+    case 'choice': showChoices(quest); break;
+    case 'quiz': showQuiz(quest); break;
+    case 'abschluss': showAbschluss(); break;
+    case 'devap_loading': showDevapLoading(); break;
+    case 'sprach_quizzes': showSprachQuizzes(); break;
+    case 'wunsch_quests': showWunschQuests(); break;
+    case 'victory': showVictory(); break;
+    default: STATE.questIndex++; processQuest();
+  }
+}
+
+function drawTeamMembers(deptId) {
+  const teams = {
+    DISD: ['marc', 'salvatore', 'lucia', 'hugo'],
+    CDAN: ['koray', 'tim', 'markusP', 'ilonka'],
+    DIAC: ['sabrina', 'simon', 'vuko', 'blertim'],
+    DIIA: ['taulant', 'konsti', 'schneidi', 'beni'],
+    DIIA2: ['taulant', 'konsti', 'schneidi', 'kevin'],
+    DDPA: ['florian', 'jan', 'isabelle', 'maren'],
+  };
+  const members = teams[deptId] || [];
+  members.forEach((m, i) => {
+    drawCharacter(W * 0.15 + i * W * 0.22, H * 0.48, m, 1.2);
+  });
+}
+
+function showCutscene(quest) {
+  STATE.phase = 'cutscene';
+  const overlay = document.getElementById('cutscene-overlay');
+  overlay.style.display = 'flex';
+  document.getElementById('cutscene-title').textContent = quest.title;
+  document.getElementById('cutscene-subtitle').textContent = quest.subtitle;
+  document.getElementById('cutscene-text').textContent = quest.text;
+
+  // Re-trigger animations
+  overlay.querySelectorAll('[class^="cutscene-"]').forEach(el => {
+    el.style.animation = 'none';
+    el.offsetHeight;
+  });
+  document.getElementById('cutscene-title').style.animation = 'fadeInUp 1s forwards';
+  document.getElementById('cutscene-subtitle').style.animation = 'fadeInUp 1s 0.5s forwards';
+  document.getElementById('cutscene-text').style.animation = 'fadeInUp 1s 1s forwards';
+  document.querySelector('.cutscene-continue').style.animation = 'pulse 1.5s 2s infinite, fadeInUp 1s 2s forwards';
+}
+
+let dialogLines = [];
+let dialogLineIndex = 0;
+let dialogSpeaker = '';
+
+function showDialog(quest) {
+  STATE.phase = 'dialog';
+  dialogLines = quest.lines;
+  dialogLineIndex = 0;
+  dialogSpeaker = quest.speaker;
+  showDialogLine();
+}
+
+function showDialogLine() {
+  if (dialogLineIndex >= dialogLines.length) {
+    document.getElementById('dialog-box').style.display = 'none';
+    document.getElementById('portrait-box').style.display = 'none';
+    STATE.questIndex++;
+    processQuest();
+    return;
+  }
+
+  const ch = CHARACTERS[dialogSpeaker];
+  document.getElementById('dialog-box').style.display = 'block';
+  document.getElementById('dialog-speaker').textContent = ch ? ch.name : dialogSpeaker;
+  document.getElementById('dialog-speaker').style.color = ch ? ch.color : '#ff8844';
+
+  if (ch) drawPortrait(dialogSpeaker);
+
+  typeText(dialogLines[dialogLineIndex]);
+}
+
+function typeText(text) {
+  isTyping = true;
+  fullText = text;
+  charIndex = 0;
+  document.getElementById('dialog-text').textContent = '';
+  document.getElementById('dialog-hint').textContent = '';
+
+  clearInterval(typewriterTimer);
+  typewriterTimer = setInterval(() => {
+    charIndex++;
+    document.getElementById('dialog-text').textContent = fullText.substring(0, charIndex);
+    if (charIndex >= fullText.length) {
+      clearInterval(typewriterTimer);
+      isTyping = false;
+      document.getElementById('dialog-hint').textContent = 'Drücke LEERTASTE oder klicke...';
+    }
+  }, 25);
+}
+
+function skipOrAdvanceDialog() {
+  if (isTyping) {
+    clearInterval(typewriterTimer);
+    document.getElementById('dialog-text').textContent = fullText;
+    isTyping = false;
+    document.getElementById('dialog-hint').textContent = 'Drücke LEERTASTE oder klicke...';
+  } else {
+    dialogLineIndex++;
+    showDialogLine();
+  }
+}
+
+function showChoices(quest) {
+  STATE.phase = 'choice';
+  document.getElementById('dialog-box').style.display = 'none';
+  document.getElementById('portrait-box').style.display = 'none';
+  const container = document.getElementById('choices-container');
+  container.style.display = 'block';
+  document.getElementById('choice-prompt').textContent = quest.prompt;
+
+  const list = document.getElementById('choices-list');
+  list.innerHTML = '';
+  quest.choices.forEach((choice, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `${String.fromCharCode(65 + i)}) ${choice.text}`;
+    btn.onclick = () => selectChoice(quest, choice);
+    list.appendChild(btn);
+  });
+}
+
+function selectChoice(quest, choice) {
+  document.getElementById('choices-container').style.display = 'none';
+
+  STATE.score += choice.score;
+  if (choice.flag) STATE.flags[choice.flag] = true;
+  updateHUD();
+
+  showNotification(
+    choice.score > 0 ? 'positive' : choice.score < 0 ? 'negative' : 'neutral',
+    choice.score > 0 ? `+${choice.score} Punkte` : choice.score < 0 ? `${choice.score} Punkte` : 'Notiert.'
+  );
+
+  if (choice.response) {
+    STATE.phase = 'dialog';
+    dialogLines = [choice.response];
+    dialogLineIndex = 0;
+    dialogSpeaker = '';
+
+    const dept = DEPTS[STATE.currentDept];
+    const narr = { name: 'Erzähler', color: '#aaa', hair: '#333', shirt: '#333' };
+    CHARACTERS['_narrator'] = narr;
+    dialogSpeaker = '_narrator';
+    showDialogLine();
+  } else {
+    STATE.questIndex++;
+    processQuest();
+  }
+
+  if (STATE.score <= 0) {
+    gameOver('Deine Performance ist auf 0 gefallen. Du wurdest gekündigt.');
+  }
+}
+
+function showQuiz(quest) {
+  STATE.phase = 'quiz';
+  const container = document.getElementById('quiz-container');
+  container.style.display = 'flex';
+  document.getElementById('quiz-title').textContent = quest.title;
+  document.getElementById('quiz-question').textContent = quest.question;
+
+  const optionsDiv = document.getElementById('quiz-options');
+  optionsDiv.innerHTML = '';
+
+  const shuffled = [...quest.options].sort(() => Math.random() - 0.5);
+
+  shuffled.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    btn.textContent = opt.text;
+    btn.onclick = () => {
+      optionsDiv.querySelectorAll('.quiz-option').forEach(b => b.style.pointerEvents = 'none');
+
+      if (opt.correct) {
+        btn.classList.add('correct');
+        STATE.score += quest.scoreRight;
+        showNotification('positive', `+${quest.scoreRight} Punkte — Korrekt!`);
+      } else {
+        btn.classList.add('wrong');
+        STATE.score += quest.scoreWrong;
+        showNotification('negative', `${quest.scoreWrong} Punkte — Falsch!`);
+        optionsDiv.querySelectorAll('.quiz-option').forEach(b => {
+          const o = shuffled.find(s => s.text === b.textContent);
+          if (o && o.correct) b.classList.add('correct');
+        });
+      }
+      updateHUD();
+
+      if (STATE.score <= 0) {
+        setTimeout(() => gameOver('Deine Performance ist auf 0 gefallen. Du wurdest gekündigt.'), 1500);
+        return;
+      }
+
+      setTimeout(() => {
+        container.style.display = 'none';
+        STATE.questIndex++;
+        processQuest();
+      }, 1500);
+    };
+    optionsDiv.appendChild(btn);
+  });
+}
+
+function showAbschluss() {
+  const dept = DEPTS[STATE.currentDept];
+  const pa = dept.pa;
+  const passed = STATE.score >= 60;
+
+  STATE.phase = 'dialog';
+  const paKey = Object.keys(CHARACTERS).find(k => CHARACTERS[k].name === pa);
+
+  if (passed) {
+    const rating = STATE.score >= 85 ? 'hervorragend' : STATE.score >= 70 ? 'gut' : 'genügend';
+    dialogLines = [
+      `${STATE.playerName}, setzen wir uns für dein Abschlussgespräch.`,
+      `Ich habe deine Arbeit dieses Semester aufmerksam verfolgt.`,
+      `Deine Leistung war ${rating}. ${STATE.score >= 85 ? 'Ich bin wirklich beeindruckt!' : STATE.score >= 70 ? 'Weiter so!' : 'Es gibt noch Verbesserungspotential, aber du hast bestanden.'}`,
+      `Du kannst zur nächsten Abteilung wechseln. Viel Erfolg, ${STATE.playerName}!`
+    ];
+    dialogLineIndex = 0;
+    dialogSpeaker = paKey || '_narrator';
+
+    STATE.deptScores[dept.id] = STATE.score;
+    STATE.totalScore += STATE.score;
+
+    // After dialog finishes, it will call processQuest which goes to nextDepartment
+  } else {
+    dialogLines = [
+      `${STATE.playerName}... wir müssen reden.`,
+      `Deine Leistung dieses Semester war leider ungenügend.`,
+      `Es tut mir leid, aber wir müssen deine Lehre beenden.`
+    ];
+    dialogLineIndex = 0;
+    dialogSpeaker = paKey || '_narrator';
+
+    setTimeout(() => {
+      if (STATE.score < 60) {
+        gameOver(`Abschlussgespräch bei ${dept.id} nicht bestanden. Performance: ${Math.round(STATE.score)}/100`);
+      }
+    }, 8000);
+  }
+
+  showDialogLine();
+}
+
+function showDevapLoading() {
+  STATE.phase = 'devap';
+  const bar = document.getElementById('loading-bar');
+  const fill = document.getElementById('loading-fill');
+  const text = document.getElementById('loading-text');
+  bar.style.display = 'block';
+
+  const messages = [
+    'DEVAP verbindet...',
+    'DEVAP lädt Desktop...',
+    'DEVAP installiert Updates...',
+    'DEVAP ist eingefroren... warte...',
+    'DEVAP versucht erneut...',
+    'DEVAP lädt (irgendwann)...',
+    'DEVAP fragt sich warum es existiert...',
+    'DEVAP... bitte... komm schon...',
+    'DEVAP hat sich entschieden doch zu laden!'
+  ];
+
+  let progress = 0;
+  let msgIndex = 0;
+  const interval = setInterval(() => {
+    progress += Math.random() * 8;
+    if (progress > 43 && progress < 50) progress = 43; // Freeze at 43% joke
+    if (msgIndex === 3 && progress < 50) {
+      // Stuck
+    } else if (progress >= 50 && msgIndex === 3) {
+      msgIndex++;
+    }
+
+    if (progress > 100) progress = 100;
+    fill.style.width = progress + '%';
+
+    if (progress < 100) {
+      const mi = Math.min(Math.floor(progress / 12), messages.length - 1);
+      if (mi > msgIndex) msgIndex = mi;
+      text.textContent = messages[msgIndex];
+    } else {
+      clearInterval(interval);
+      text.textContent = 'DEVAP geladen! (Es hat nur 15 Minuten gedauert)';
+      setTimeout(() => {
+        bar.style.display = 'none';
+        STATE.questIndex++;
+        processQuest();
+      }, 1500);
+    }
+  }, 300);
+}
+
+function showSprachQuizzes() {
+  const isFrench = STATE.flags.sprach_french;
+  drawSprachBackground();
+
+  const frenchQuestions = [
+    { q: 'Übersetze: "Ich möchte ein Konto eröffnen"', options: [
+      { text: 'Je voudrais ouvrir un compte', correct: true },
+      { text: 'Je veux un croissant', correct: false },
+      { text: 'Où est la banque?', correct: false },
+    ]},
+    { q: 'Was bedeutet "virement bancaire"?', options: [
+      { text: 'Banküberweisung', correct: true },
+      { text: 'Bankkarte', correct: false },
+      { text: 'Bankgeheimnis', correct: false },
+    ]},
+    { q: '"Le taux d\'intérêt" bedeutet...', options: [
+      { text: 'Der Zinssatz', correct: true },
+      { text: 'Die Steuer', correct: false },
+      { text: 'Der Wechselkurs', correct: false },
+    ]},
+    { q: 'Wie bestellt man höflich einen Kaffee in Nizza?', options: [
+      { text: 'Un café, s\'il vous plaît', correct: true },
+      { text: 'KAFFEE!', correct: false },
+      { text: 'Give me coffee now', correct: false },
+    ]},
+  ];
+
+  const englishQuestions = [
+    { q: 'Translate: "Ich möchte ein Konto eröffnen"', options: [
+      { text: 'I would like to open an account', correct: true },
+      { text: 'I want money please', correct: false },
+      { text: 'Where is the bank?', correct: false },
+    ]},
+    { q: 'What does "wire transfer" mean?', options: [
+      { text: 'Banküberweisung', correct: true },
+      { text: 'Drahtlosübertragung', correct: false },
+      { text: 'Kabelfernsehen', correct: false },
+    ]},
+    { q: '"Interest rate" bedeutet...', options: [
+      { text: 'Zinssatz', correct: true },
+      { text: 'Interessantes Tempo', correct: false },
+      { text: 'Steuererklärung', correct: false },
+    ]},
+    { q: 'How do you politely order fish and chips in London?', options: [
+      { text: 'Could I have fish and chips, please?', correct: true },
+      { text: 'FISH AND CHIPS JETZT!', correct: false },
+      { text: 'Gib mir Fisch und Pommes', correct: false },
+    ]},
+  ];
+
+  const questions = isFrench ? frenchQuestions : englishQuestions;
+  let qIndex = 0;
+
+  function showNextSprachQ() {
+    if (qIndex >= questions.length) {
+      STATE.questIndex++;
+      processQuest();
+      return;
+    }
+
+    const q = questions[qIndex];
+    const quest = {
+      type: 'quiz',
+      title: isFrench ? 'FRANZÖSISCH-QUIZ' : 'ENGLISCH-QUIZ',
+      question: q.q,
+      options: q.options,
+      scoreRight: 5,
+      scoreWrong: -2,
+    };
+
+    // Override quiz completion to chain
+    STATE.phase = 'quiz';
+    const container = document.getElementById('quiz-container');
+    container.style.display = 'flex';
+    document.getElementById('quiz-title').textContent = quest.title;
+    document.getElementById('quiz-question').textContent = quest.question;
+
+    const optionsDiv = document.getElementById('quiz-options');
+    optionsDiv.innerHTML = '';
+
+    const shuffled = [...quest.options].sort(() => Math.random() - 0.5);
+    shuffled.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'quiz-option';
+      btn.textContent = opt.text;
+      btn.onclick = () => {
+        optionsDiv.querySelectorAll('.quiz-option').forEach(b => b.style.pointerEvents = 'none');
+        if (opt.correct) {
+          btn.classList.add('correct');
+          STATE.score += quest.scoreRight;
+          showNotification('positive', `+${quest.scoreRight} — Richtig!`);
+        } else {
+          btn.classList.add('wrong');
+          STATE.score += quest.scoreWrong;
+          showNotification('negative', `${quest.scoreWrong} — Falsch!`);
+          optionsDiv.querySelectorAll('.quiz-option').forEach(b => {
+            const o = shuffled.find(s => s.text === b.textContent);
+            if (o && o.correct) b.classList.add('correct');
+          });
+        }
+        updateHUD();
+        qIndex++;
+        setTimeout(() => {
+          container.style.display = 'none';
+          drawSprachBackground();
+          showNextSprachQ();
+        }, 1200);
+      };
+      optionsDiv.appendChild(btn);
+    });
+  }
+
+  showNextSprachQ();
+}
+
+function showWunschQuests() {
+  const wunschMap = {
+    wunsch_disd: 'DISD',
+    wunsch_cdan: 'CDAN',
+    wunsch_diac: 'DIAC',
+    wunsch_ddpa: 'DDPA',
+  };
+
+  let chosenDept = 'DISD';
+  for (const [flag, dept] of Object.entries(wunschMap)) {
+    if (STATE.flags[flag]) { chosenDept = dept; break; }
+  }
+
+  const wunschQuests = {
+    DISD: [
+      { type: 'dialog', speaker: 'marc', lines: [
+        `${STATE.playerName}! Schön dich wieder zu haben!`,
+        `Diesmal bist du der Experte. Zeig den neuen Lehrlingen wie es geht.`
+      ]},
+      { type: 'choice', prompt: 'Ein neuer Lehrling fragt dich: "Was mache ich wenn ein User sein Passwort vergessen hat?"', choices: [
+        { text: 'Geduldig den Prozess erklären und beim ersten Mal begleiten', score: 12, response: 'Perfekt! Genau wie Marc es dir beigebracht hat.' },
+        { text: '"Google es" sagen', score: -8, response: 'Marc hört das und ist enttäuscht. So hast du es nicht gelernt.' },
+        { text: 'Es einfach selbst schnell machen statt es zu erklären', score: 2, response: 'Der Lehrling hat nichts gelernt. Marc sagt: "Lehre heisst weitergeben."' },
+      ]},
+    ],
+    CDAN: [
+      { type: 'dialog', speaker: 'koray', lines: [`${STATE.playerName}! Der Data Warehouse Profi ist zurück!`] },
+      { type: 'quiz', title: 'ADVANCED SQL', question: 'Welcher Join-Typ gibt alle Zeilen aus beiden Tabellen zurück, auch wenn es kein Match gibt?', options: [
+        { text: 'FULL OUTER JOIN', correct: true },
+        { text: 'INNER JOIN', correct: false },
+        { text: 'LEFT JOIN', correct: false },
+        { text: 'CROSS APPLY', correct: false },
+      ], scoreRight: 12, scoreWrong: -5 },
+    ],
+    DIAC: [
+      { type: 'dialog', speaker: 'sabrina', lines: [`${STATE.playerName}! Willkommen zurück bei DIAC!`] },
+      { type: 'dialog', speaker: 'vuko', lines: [`Gleisbier heute Abend? Natürlich! Tradition!`] },
+      { type: 'choice', prompt: 'Ein kritischer Bug wurde in der Produktionsumgebung gemeldet. Gleisbier ist in 30 Minuten.', choices: [
+        { text: 'Bug zuerst fixen. Gleisbier kann warten.', score: 12, response: 'Sabrina: "Richtige Priorität! Wir gehen danach. Auf dich!"' },
+        { text: 'Bug kann bis morgen warten. Gleisbier!', score: -8, response: 'Der Bug verursacht über Nacht Probleme. Sabrina ist am nächsten Tag nicht happy.' },
+      ]},
+    ],
+    DDPA: [
+      { type: 'dialog', speaker: 'florian', lines: [`${STATE.playerName}! Zurück bei Avaloq! Du bist mutig.`] },
+      { type: 'quiz', title: 'AVALOQ EXPERT', question: 'Ein Bankprodukt soll per Stichtag den Zinssatz ändern. Wo konfigurierst du das?', options: [
+        { text: 'In der Produktparametrierung mit Gültigkeitsdatum', correct: true },
+        { text: 'Direkt in der Datenbank mit einem UPDATE Statement', correct: false },
+        { text: 'Im Frontend der Banking-Applikation', correct: false },
+      ], scoreRight: 12, scoreWrong: -5 },
+    ],
+  };
+
+  const quests = wunschQuests[chosenDept] || wunschQuests.DISD;
+  let wqIndex = 0;
+
+  function processWunschQuest() {
+    if (wqIndex >= quests.length) {
+      STATE.questIndex++;
+      processQuest();
+      return;
+    }
+
+    const wq = quests[wqIndex];
+    // Temporarily inject into current quest flow
+    currentQuests.splice(STATE.questIndex + 1, 0, ...quests.slice(wqIndex));
+    STATE.questIndex++;
+    processQuest();
+  }
+
+  processWunschQuest();
+}
+
+function showVictory() {
+  STATE.phase = 'victory';
+  const overlay = document.getElementById('cutscene-overlay');
+  overlay.style.display = 'flex';
+
+  const totalPossible = Object.keys(STATE.deptScores).length * 100;
+  const totalActual = Object.values(STATE.deptScores).reduce((a, b) => a + b, 0);
+  const avgScore = totalActual / Math.max(1, Object.keys(STATE.deptScores).length);
+
+  let rating;
+  if (avgScore >= 85) rating = '⭐ LEGENDÄRER INFORMATIKER ⭐';
+  else if (avgScore >= 70) rating = 'Ausgezeichneter Lehrling';
+  else rating = 'Du hast überlebt!';
+
+  document.getElementById('cutscene-title').textContent = 'LEHRE ABGESCHLOSSEN!';
+  document.getElementById('cutscene-subtitle').textContent = rating;
+
+  let summary = `${STATE.playerName} hat die 4-jährige Informatik-Lehre bei der AKB abgeschlossen!\n\n`;
+  summary += `Durchschnittliche Performance: ${Math.round(avgScore)}/100\n\n`;
+
+  for (const [dept, score] of Object.entries(STATE.deptScores)) {
+    summary += `${dept}: ${Math.round(score)}/100\n`;
+  }
+
+  if (STATE.flags.devap_rage) summary += '\nDu hast den DEVAP-Schrei-Ritual eingeführt. 🖥️';
+  if (STATE.flags.hugo_patience) summary += '\nHugo wird deine Geduld nie vergessen. 🧓';
+  if (STATE.flags.gleisbier) summary += '\nGleisbier-Legende. 🍺';
+  if (STATE.flags.markus_steuer) summary += '\nDu kennst Markus P.\'s Steuererklärungsgeheimnis. 🇮🇹';
+  if (STATE.flags.sprint_survived) summary += '\nSprint Review Überlebender. 💀';
+
+  document.getElementById('cutscene-text').textContent = summary;
+
+  overlay.querySelectorAll('[class^="cutscene-"]').forEach(el => {
+    el.style.animation = 'none';
+    el.offsetHeight;
+  });
+  document.getElementById('cutscene-title').style.animation = 'fadeInUp 1s forwards';
+  document.getElementById('cutscene-subtitle').style.animation = 'fadeInUp 1s 0.5s forwards';
+  document.getElementById('cutscene-text').style.animation = 'fadeInUp 1s 1s forwards';
+  document.querySelector('.cutscene-continue').textContent = 'Danke fürs Spielen!';
+  document.querySelector('.cutscene-continue').style.animation = 'pulse 1.5s 2s infinite, fadeInUp 1s 2s forwards';
+}
+
+function nextDepartment() {
+  const next = STATE.currentDept + 1;
+  if (next >= DEPTS.length) {
+    showVictory();
+    return;
+  }
+  startDepartment(next);
+}
+
+function gameOver(reason) {
+  STATE.phase = 'gameOver';
+  document.getElementById('dialog-box').style.display = 'none';
+  document.getElementById('choices-container').style.display = 'none';
+  document.getElementById('quiz-container').style.display = 'none';
+  document.getElementById('cutscene-overlay').style.display = 'none';
+  document.getElementById('portrait-box').style.display = 'none';
+  document.getElementById('loading-bar').style.display = 'none';
+
+  const screen = document.getElementById('game-over-screen');
+  screen.style.display = 'flex';
+  document.getElementById('game-over-reason').textContent = reason;
+}
+
+function showNotification(type, text) {
+  const notif = document.getElementById('notification');
+  notif.className = type;
+  notif.textContent = text;
+  notif.style.display = 'block';
+  notif.style.opacity = 1;
+
+  setTimeout(() => {
+    notif.style.opacity = 0;
+    setTimeout(() => { notif.style.display = 'none'; }, 300);
+  }, 2000);
+}
+
+// ============ INPUT HANDLING ============
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    handleAdvance();
+  }
+});
+
+document.addEventListener('click', e => {
+  if (e.target.closest('.choice-btn') || e.target.closest('.quiz-option') ||
+      e.target.closest('.start-btn') || e.target.closest('.confirm-btn') ||
+      e.target.closest('.restart-btn')) return;
+  handleAdvance();
+});
+
+function handleAdvance() {
+  switch (STATE.phase) {
+    case 'dialog':
+      skipOrAdvanceDialog();
+      break;
+    case 'cutscene':
+      document.getElementById('cutscene-overlay').style.display = 'none';
+      STATE.questIndex++;
+      processQuest();
+      break;
+  }
+}
+
+// ============ GLEISBIER MARKUS P. EASTER EGG ============
+
+function markusPGleisbierEvent() {
+  return {
+    type: 'dialog',
+    speaker: 'markusP',
+    lines: [
+      `*Markus P. ist auf seinem dritten Bier*`,
+      `Wisst ihr was... *hic*... ich sag euch mal was...`,
+      `Die Lehrlinge... in Wahrheit... *hic*...`,
+      `In Wahrheit mag ich die Lehrlinge gar nicht!`,
+      `*alle lachen*`,
+      `Nein nein, im Ernst! Ich tu nur so als ob ich sie mag!`,
+      `...`,
+      `*Stille am Tisch*`,
+      `...das war ein Witz. Oder?`,
+      `*Markus P. grinst mysteriös und bestellt noch ein Bier*`
+    ]
+  };
+}
+
+// Inject Markus P Gleisbier event into DIAC if gleisbier flag is set
+const _origGetQuests = getQuests;
+// The gleisbier scene is already part of the DIAC flow via flags
+
+// ============ MARKUS P. KELLER EASTER EGG ============
+// If player is in CDAN and clicks around enough, they discover more lore
+
+// ============ INITIAL RENDER ============
+
+function renderLoop() {
+  if (STATE.phase === 'title' || STATE.phase === 'nameInput') {
+    // Title screen handles its own display
+  }
+  animFrame = requestAnimationFrame(renderLoop);
+}
+renderLoop();
+
+// ============ GLEISBIER INTEGRATION (auto-injected) ============
+// After DIAC gleisbier choice, if player went, inject Markus P. drunk scene
+
+const originalGetQuests_DIAC = getQuests;
+
+// Patch: We ensure the Markus P. gleisbier scene appears dynamically
+// This is handled by the flag system and cross-department continuity
+
+console.log('Almost Killed by Banking — v1.0');
+console.log('Eine Informatik-Lehre bei der Aargauischen Kantonalbank');
+</script>
+
+</body>
+</html>
