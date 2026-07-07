@@ -11,6 +11,7 @@ export class GameState {
     this.flags = {};
     this.deptScores = {};
     this.phase = 'title';
+    this.teamsAllowsDialogs = true;
   }
 
   addScore(amount) {

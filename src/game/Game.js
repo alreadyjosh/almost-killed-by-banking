@@ -6,15 +6,20 @@ import { NPCManager } from '../characters/NPCManager.js';
 import { UIManager } from '../ui/UIManager.js';
 import { ComputerUI } from '../ui/ComputerUI.js';
 import { GameState } from './State.js';
+import { ChatStore } from './ChatStore.js';
 import { QuestSystem } from './QuestSystem.js';
 import { DEPARTMENTS } from '../data/departments.js';
 import { CHARACTERS, GENERIC_LINES } from '../data/characters.js';
+import { resetServices } from '../ui/apps/services.js';
+import { resetEdgeState } from '../ui/apps/EdgeApp.js';
+import { resetRdpState } from '../ui/apps/RdpApp.js';
 
 export class Game {
   constructor() {
     this.state = new GameState();
+    this.chatStore = new ChatStore();
     this.ui = new UIManager();
-    this.computerUI = new ComputerUI();
+    this.computerUI = new ComputerUI(this.chatStore);
     this.clock = new THREE.Clock();
 
     this.initRenderer();
@@ -79,12 +84,25 @@ export class Game {
 
     document.getElementById('restart-btn').addEventListener('click', () => {
       this.state.reset();
+      this.chatStore.reset();
+      this.computerUI.teamsPanel.reset();
       this.computerUI.reset();
+      resetServices();
+      resetEdgeState();
+      resetRdpState();
+      this.ui.hideObjective();
+      this.ui.hideControlsHint();
+      this.ui.hideInteractionPrompt();
       this.ui.els.gameOver.style.display = 'none';
       this.ui.showTitle();
     });
 
     window.addEventListener('keydown', (e) => {
+      // Don't hijack keys while typing in inputs (Teams chat, name input, etc.)
+      const t = e.target;
+      const isTyping = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+      if (isTyping) return;
+
       if (e.code === 'Space') {
         e.preventDefault();
         this.ui.handleAdvance();
@@ -123,7 +141,7 @@ export class Game {
     this.state.score = 50;
 
     this.player = new Player(this.scene, this.camera);
-    this.questSystem = new QuestSystem(this.state, this.ui, this.npcManager, this.player, this.computerUI);
+    this.questSystem = new QuestSystem(this.state, this.ui, this.npcManager, this.player, this.computerUI, this.chatStore);
 
     this.loadDepartment(0);
   }
@@ -133,6 +151,7 @@ export class Game {
 
     const dept = DEPARTMENTS[idx];
     this.state.currentDept = idx;
+    this.ui.hideObjective();
     this.office.build(dept);
 
     if (dept.team && dept.team.length > 0) {
@@ -218,7 +237,7 @@ export class Game {
     if (nearest) {
       this.player.sitDown(new THREE.Vector3(nearest.x, 0, nearest.z), nearest.facing);
       const dept = DEPARTMENTS[this.state.currentDept];
-      this.computerUI.show(dept.name);
+      this.computerUI.show(dept.name, dept.apps, dept.team, dept.id, this.state.playerName);
       if (this.questSystem) this.questSystem.playerSatDown();
     }
   }

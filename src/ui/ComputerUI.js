@@ -1,9 +1,18 @@
+import { APP_CATALOG, getAppById, getAppForTask } from './apps/registry.js';
+import { TeamsPanel } from './TeamsPanel.js';
+
 export class ComputerUI {
-  constructor() {
+  constructor(chatStore) {
     this.isVisible = false;
     this.hasBooted = false;
     this.pendingTask = null;
     this.onTaskComplete = null;
+    this.chatStore = chatStore;
+    this.currentDeptApps = ['teams'];
+    this.currentDeptName = '';
+    this.currentAppId = null;
+    this.teamsPanel = new TeamsPanel(chatStore);
+    this.onOpenApp = null;
     this.buildDOM();
   }
 
@@ -24,20 +33,7 @@ export class ComputerUI {
               </div>
               <div class="cs-desktop" id="cs-desktop-left" style="display:none">
                 <div class="cs-wallpaper">
-                  <div class="cs-icons">
-                    <div class="cs-icon" data-app="tickets">
-                      <div class="cs-icon-img">📋</div>
-                      <div class="cs-icon-name">Ticket-system</div>
-                    </div>
-                    <div class="cs-icon" data-app="email">
-                      <div class="cs-icon-img">📧</div>
-                      <div class="cs-icon-name">Outlook</div>
-                    </div>
-                    <div class="cs-icon" data-app="terminal">
-                      <div class="cs-icon-img">⬛</div>
-                      <div class="cs-icon-name">Terminal</div>
-                    </div>
-                  </div>
+                  <div class="cs-icons" id="cs-icons-left"></div>
                 </div>
                 <div class="cs-taskbar">
                   <div class="cs-start">⊞ Start</div>
@@ -68,8 +64,7 @@ export class ComputerUI {
         <div class="cs-monitor cs-right">
           <div class="cs-bezel">
             <div class="cs-screen" id="cs-right-screen">
-              <div class="cs-boot cs-boot-right" id="cs-boot-right">
-              </div>
+              <div class="cs-boot cs-boot-right" id="cs-boot-right"></div>
               <div class="cs-desktop" id="cs-desktop-right" style="display:none">
                 <div class="cs-wallpaper cs-wallpaper-right">
                   <div class="cs-right-content" id="cs-right-content">
@@ -83,8 +78,24 @@ export class ComputerUI {
                 </div>
                 <div class="cs-taskbar">
                   <div class="cs-start">⊞ Start</div>
-                  <div class="cs-taskbar-apps"></div>
+                  <div class="cs-taskbar-apps" id="cs-taskbar-right"></div>
                   <div class="cs-clock" id="cs-clock-3">08:30</div>
+                </div>
+              </div>
+              <div class="cs-app-view" id="cs-app-right" style="display:none">
+                <div class="cs-win-titlebar">
+                  <span class="cs-win-title" id="cs-win-title-right"></span>
+                  <div class="cs-win-buttons">
+                    <span class="cs-win-btn">—</span>
+                    <span class="cs-win-btn">☐</span>
+                    <span class="cs-win-btn cs-win-close" id="cs-win-close-right">✕</span>
+                  </div>
+                </div>
+                <div class="cs-win-body cs-win-body-right" id="cs-win-body-right"></div>
+                <div class="cs-taskbar">
+                  <div class="cs-start">⊞ Start</div>
+                  <div class="cs-taskbar-apps"></div>
+                  <div class="cs-clock" id="cs-clock-4">08:30</div>
                 </div>
               </div>
             </div>
@@ -103,32 +114,86 @@ export class ComputerUI {
     this.desktopLeft = document.getElementById('cs-desktop-left');
     this.desktopRight = document.getElementById('cs-desktop-right');
     this.appLeft = document.getElementById('cs-app-left');
+    this.appRight = document.getElementById('cs-app-right');
     this.winTitle = document.getElementById('cs-win-title');
+    this.winTitleRight = document.getElementById('cs-win-title-right');
     this.winBody = document.getElementById('cs-win-body');
+    this.winBodyRight = document.getElementById('cs-win-body-right');
     this.rightContent = document.getElementById('cs-right-content');
     this.welcomeDept = document.getElementById('cs-welcome-dept');
     this.taskbarLeftApp = document.getElementById('cs-taskbar-left-app');
+    this.iconsLeft = document.getElementById('cs-icons-left');
 
-    document.getElementById('cs-win-close').addEventListener('click', () => {
-      this.closeApp();
-    });
+    // Mount Teams panel into the right monitor's app view — it opens on the right screen.
+    this.teamsPanel.mount(this.winBodyRight);
 
-    this.el.querySelectorAll('.cs-icon').forEach(icon => {
+    document.getElementById('cs-win-close').addEventListener('click', () => this.closeApp('left'));
+    document.getElementById('cs-win-close-right').addEventListener('click', () => this.closeApp('right'));
+  }
+
+  setDepartment(deptName, deptApps, deptTeam, deptId, playerName) {
+    this.currentDeptName = deptName || '';
+    this.currentDeptApps = Array.isArray(deptApps) && deptApps.length ? deptApps : ['teams'];
+    if (this.welcomeDept) this.welcomeDept.textContent = deptName || 'IT Abteilung';
+    if (this.teamsPanel && Array.isArray(deptTeam)) {
+      this.teamsPanel.setContactDirectory(deptTeam, { deptId, deptName, playerName });
+    }
+    this.renderIcons();
+    this.renderRightTaskbar();
+  }
+
+  renderIcons() {
+    if (!this.iconsLeft) return;
+    const html = this.currentDeptApps
+      .filter(id => APP_CATALOG[id])
+      .map(id => {
+        const a = APP_CATALOG[id];
+        const badge = (id === 'teams' && this.teamsPanel.hasUnread())
+          ? `<div class="cs-icon-badge">${this.teamsPanel.getUnreadCount()}</div>`
+          : '';
+        const iconInner = a.iconSvg
+          ? `<div class="cs-icon-svg">${a.iconSvg}</div>`
+          : a.icon;
+        return `<div class="cs-icon" data-app="${id}" title="${a.name}">
+          <div class="cs-icon-img" style="background:${a.iconBg}">${iconInner}</div>
+          <div class="cs-icon-name">${a.shortName || a.name}</div>
+          ${badge}
+        </div>`;
+      }).join('');
+    this.iconsLeft.innerHTML = html;
+    this.iconsLeft.querySelectorAll('.cs-icon').forEach(icon => {
       icon.addEventListener('dblclick', () => this.openApp(icon.dataset.app));
+      // Single-click also opens for convenience — real Windows uses double-click but this is a game
+      icon.addEventListener('click', () => this.openApp(icon.dataset.app));
     });
   }
 
-  show(deptName) {
+  renderRightTaskbar() {
+    const tb = document.getElementById('cs-taskbar-right');
+    if (!tb) return;
+    tb.innerHTML = `<div class="cs-taskbar-item ${this.teamsPanel.hasUnread() ? 'active glow' : ''}" data-app="teams">
+      💬 Teams${this.teamsPanel.hasUnread() ? ` <span class="cs-tb-badge">${this.teamsPanel.getUnreadCount()}</span>` : ''}
+    </div>`;
+    tb.querySelectorAll('[data-app="teams"]').forEach(el => {
+      el.addEventListener('click', () => this.openTeams());
+    });
+  }
+
+  show(deptName, deptApps, deptTeam, deptId, playerName) {
+    if (deptName || deptApps || deptTeam) this.setDepartment(deptName, deptApps, deptTeam, deptId, playerName);
     this.el.style.display = 'flex';
     this.isVisible = true;
-    if (deptName) this.welcomeDept.textContent = deptName;
 
     if (!this.hasBooted) {
       this.bootSequence();
     } else {
       this.showDesktop();
-      if (this.pendingTask) {
+      // Only auto-open the app for auto-open tasks (legacy in-app quests). Assigned tasks
+      // are autoOpen:false — the player must open the app themselves, so just surface Teams.
+      if (this.pendingTask && this.pendingTaskAutoOpen) {
         setTimeout(() => this.showTask(this.pendingTask), 300);
+      } else if (this.teamsPanel.hasUnread()) {
+        setTimeout(() => this.openTeams(), 400);
       }
     }
   }
@@ -144,6 +209,7 @@ export class ComputerUI {
     this.desktopLeft.style.display = 'none';
     this.desktopRight.style.display = 'none';
     this.appLeft.style.display = 'none';
+    this.appRight.style.display = 'none';
 
     let progress = 0;
     const msgs = [
@@ -167,8 +233,12 @@ export class ComputerUI {
         setTimeout(() => {
           this.hasBooted = true;
           this.showDesktop();
-          if (this.pendingTask) {
+          // Auto-open the app only for auto-open (legacy in-app) tasks. Assigned tasks
+          // (autoOpen:false) must be opened by the player — surface the Teams brief instead.
+          if (this.pendingTask && this.pendingTaskAutoOpen) {
             setTimeout(() => this.showTask(this.pendingTask), 600);
+          } else if (this.teamsPanel.hasUnread()) {
+            setTimeout(() => this.openTeams(), 700);
           }
         }, 400);
       }
@@ -181,167 +251,118 @@ export class ComputerUI {
     this.desktopLeft.style.display = 'flex';
     this.desktopRight.style.display = 'flex';
     this.appLeft.style.display = 'none';
+    this.appRight.style.display = 'none';
     this.updateClocks();
+    this.renderIcons();
+    this.renderRightTaskbar();
   }
 
   updateClocks() {
-    const h = 8 + Math.floor(Math.random() * 2);
-    const m = String(Math.floor(Math.random() * 60)).padStart(2, '0');
-    const t = `${String(h).padStart(2, '0')}:${m}`;
+    const d = new Date();
+    const h = String(d.getHours()).padStart(2, '0');
+    const m = String(d.getMinutes()).padStart(2, '0');
+    const t = `${h}:${m}`;
     this.el.querySelectorAll('.cs-clock').forEach(c => { c.textContent = t; });
   }
 
-  openApp(name) {
-    if (name === 'tickets') {
-      this.openWindow('AKB Ticketsystem', 'tickets');
-      if (this.pendingTask) {
-        this.renderTask(this.pendingTask);
-      } else {
-        this.winBody.innerHTML = `
-          <div class="cs-empty">
-            <div class="cs-empty-icon">✓</div>
-            <div>Keine offenen Tickets</div>
-          </div>`;
+  openApp(appId, explicitTask) {
+    const app = getAppById(appId);
+    if (!app) return;
+    if (app.isTeams) { this.openTeams(); return; }
+
+    this.desktopLeft.style.display = 'none';
+    this.appLeft.style.display = 'flex';
+    this.winTitle.textContent = app.name;
+    this.taskbarLeftApp.innerHTML = `<div class="cs-taskbar-item active">${app.name}</div>`;
+    this.currentAppId = appId;
+
+    // showTask passes the already-resolved task so we never lose it to a re-derivation mismatch.
+    // On a manual icon-click we derive it: does the pending task belong to THIS app?
+    const task = explicitTask !== undefined
+      ? explicitTask
+      : (this.pendingTask && appMatchesTask(app, this.pendingTask)) ? this.pendingTask : null;
+
+    if (typeof app.render === 'function') {
+      app.render(this.winBody, task, (result) => {
+        this.pendingTask = null;
+        this.pendingTaskAutoOpen = false;
+        if (this.onTaskComplete) this.onTaskComplete(result);
+      });
+    } else {
+      this.winBody.innerHTML = '';
+    }
+
+    // If there's an open task assigned to a DIFFERENT app, hint where it belongs instead
+    // of leaving the player confused by an app that has nothing to do.
+    if (!task && this.pendingTask && !appMatchesTask(app, this.pendingTask)) {
+      const wanted = getAppById(this.pendingTask.appType);
+      if (wanted) {
+        const hint = document.createElement('div');
+        hint.className = 'cs-wrong-app-hint';
+        hint.textContent = `ℹ Deine offene Aufgabe gehört in ${wanted.shortName || wanted.name}.`;
+        this.winBody.appendChild(hint);
       }
-    } else if (name === 'email') {
-      this.openWindow('Outlook', 'email');
-      if (this.pendingTask && this.pendingTask.appType === 'email') {
-        this.renderTask(this.pendingTask);
-      } else {
-        this.winBody.innerHTML = `
-          <div class="cs-empty">
-            <div class="cs-empty-icon">📭</div>
-            <div>Keine neuen E-Mails</div>
-          </div>`;
-      }
-    } else if (name === 'terminal') {
-      this.openWindow('Terminal', 'terminal');
-      this.winBody.innerHTML = `
-        <div class="cs-terminal">
-          <div>Microsoft Windows [Version 10.0.22631]</div>
-          <div>(c) AKB IT-Abteilung.</div>
-          <div><br>C:\\Users\\Lehrling&gt; _</div>
-        </div>`;
+    }
+
+    if (this.onOpenApp) this.onOpenApp(appId);
+  }
+
+  openTeams() {
+    this.appRight.style.display = 'flex';
+    this.winTitleRight.textContent = 'Microsoft Teams';
+    this.teamsPanel.show();
+    this.renderIcons();
+    this.renderRightTaskbar();
+  }
+
+  closeApp(side = 'left') {
+    if (side === 'right') {
+      this.teamsPanel.hide();
+      this.appRight.style.display = 'none';
+    } else {
+      this.appLeft.style.display = 'none';
+      this.desktopLeft.style.display = 'flex';
+      this.taskbarLeftApp.innerHTML = '';
+      this.currentAppId = null;
     }
   }
 
-  openWindow(title, appName) {
-    this.desktopLeft.style.display = 'none';
-    this.appLeft.style.display = 'flex';
-    this.winTitle.textContent = title;
-    this.taskbarLeftApp.innerHTML = `<div class="cs-taskbar-item active">${title}</div>`;
-  }
-
-  closeApp() {
-    this.appLeft.style.display = 'none';
-    this.desktopLeft.style.display = 'flex';
-    this.taskbarLeftApp.innerHTML = '';
-  }
-
-  setTask(task, callback) {
+  setTask(task, callback, opts = {}) {
+    const { autoOpen = true } = opts;
     this.pendingTask = task;
+    this.pendingTaskAutoOpen = autoOpen;
     this.onTaskComplete = callback;
-
-    if (this.isVisible && this.hasBooted) {
+    if (autoOpen && this.isVisible && this.hasBooted) {
       setTimeout(() => this.showTask(task), 200);
     }
   }
 
   showTask(task) {
     this.pendingTask = task;
-    const appType = task.appType || 'tickets';
-    const titles = { tickets: 'AKB Ticketsystem', email: 'Outlook', terminal: 'Terminal' };
-    this.openWindow(titles[appType] || 'AKB Ticketsystem', appType);
-    this.renderTask(task);
-  }
-
-  renderTask(task) {
-    if (task.type === 'choice') {
-      this.renderChoice(task);
-    } else if (task.type === 'quiz') {
-      this.renderQuiz(task);
+    const app = getAppForTask(this.currentDeptApps, task);
+    if (!app) {
+      console.error(`[ComputerUI] No app in this department can host task appType="${task?.appType}". Dept apps: [${this.currentDeptApps.join(', ')}]. This is an authoring bug — the task will not render.`);
+      return;
     }
+    // Pass the resolved task explicitly so openApp doesn't re-derive (and possibly drop) it.
+    this.openApp(app.id, task);
   }
 
-  renderChoice(task) {
-    const id = 1000 + Math.floor(Math.random() * 9000);
-    let html = `<div class="cs-ticket">`;
-    html += `<div class="cs-ticket-head">`;
-    html += `<span class="cs-badge">NEUES TICKET</span>`;
-    html += `<span class="cs-ticket-id">#${id}</span>`;
-    html += `</div>`;
-    html += `<div class="cs-ticket-desc">${task.prompt}</div>`;
-    html += `<div class="cs-ticket-label">Aktion wählen:</div>`;
-    html += `<div class="cs-ticket-opts">`;
-    task.choices.forEach((c, i) => {
-      html += `<button class="cs-opt" data-idx="${i}">${c.text}</button>`;
+  pushTeamsMessage(opts) {
+    const contactId = opts.contactId;
+    const message = opts.message;
+    this.teamsPanel.pushNPCMessage({
+      contactId,
+      message,
+      context: opts.context,
+      onComplete: opts.onComplete,
     });
-    html += `</div></div>`;
-
-    this.winBody.innerHTML = html;
-
-    this.winBody.querySelectorAll('.cs-opt').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const chosen = task.choices[parseInt(btn.dataset.idx)];
-        this.winBody.querySelectorAll('.cs-opt').forEach(b => {
-          b.disabled = true;
-          b.classList.add('cs-opt-disabled');
-        });
-        btn.classList.remove('cs-opt-disabled');
-        btn.classList.add(chosen.score > 0 ? 'cs-opt-good' : chosen.score < 0 ? 'cs-opt-bad' : 'cs-opt-neutral');
-
-        const resp = document.createElement('div');
-        resp.className = 'cs-ticket-resp';
-        resp.textContent = chosen.response;
-        this.winBody.querySelector('.cs-ticket').appendChild(resp);
-
-        setTimeout(() => {
-          this.pendingTask = null;
-          if (this.onTaskComplete) this.onTaskComplete(chosen);
-        }, 1800);
-      });
-    });
-  }
-
-  renderQuiz(task) {
-    let html = `<div class="cs-ticket">`;
-    html += `<div class="cs-ticket-head">`;
-    html += `<span class="cs-badge cs-badge-blue">${task.title || 'AUFGABE'}</span>`;
-    html += `</div>`;
-    html += `<div class="cs-ticket-desc">${task.question}</div>`;
-    html += `<div class="cs-ticket-label">Antwort wählen:</div>`;
-    html += `<div class="cs-ticket-opts">`;
-
-    const shuffled = [...task.options].sort(() => Math.random() - 0.5);
-    shuffled.forEach((opt, i) => {
-      html += `<button class="cs-opt" data-idx="${i}">${opt.text}</button>`;
-    });
-    html += `</div></div>`;
-
-    this.winBody.innerHTML = html;
-
-    this.winBody.querySelectorAll('.cs-opt').forEach((btn, bi) => {
-      btn.addEventListener('click', () => {
-        const opt = shuffled[bi];
-        this.winBody.querySelectorAll('.cs-opt').forEach((b, j) => {
-          b.disabled = true;
-          b.classList.add('cs-opt-disabled');
-          if (shuffled[j].correct) {
-            b.classList.remove('cs-opt-disabled');
-            b.classList.add('cs-opt-good');
-          }
-        });
-        if (!opt.correct) {
-          btn.classList.remove('cs-opt-disabled');
-          btn.classList.add('cs-opt-bad');
-        }
-
-        setTimeout(() => {
-          this.pendingTask = null;
-          if (this.onTaskComplete) this.onTaskComplete(opt.correct);
-        }, 1800);
-      });
-    });
+    if (opts.quickReplies && Array.isArray(opts.quickReplies.choices)) {
+      this.teamsPanel.setQuickReplies(contactId, opts.quickReplies.choices, opts.quickReplies.onPick);
+    }
+    // Update UI badges
+    this.renderIcons();
+    this.renderRightTaskbar();
   }
 
   showRightNotification(title, text) {
@@ -359,14 +380,30 @@ export class ComputerUI {
         <div class="cs-welcome-logo">AKB</div>
         <div class="cs-welcome-line"></div>
         <div class="cs-welcome-text">Aargauische Kantonalbank</div>
-        <div class="cs-welcome-dept">${this.welcomeDept.textContent}</div>
+        <div class="cs-welcome-dept">${this.currentDeptName || 'IT Abteilung'}</div>
       </div>`;
   }
 
   reset() {
     this.hasBooted = false;
     this.pendingTask = null;
+    this.pendingTaskAutoOpen = false;
     this.onTaskComplete = null;
+    this.currentAppId = null;
+    // Tear down any open app windows + Teams so a re-open boots into a clean desktop
+    // instead of flashing the previous department's stale app view.
+    if (this.appLeft) this.appLeft.style.display = 'none';
+    if (this.appRight) this.appRight.style.display = 'none';
+    if (this.winBody) this.winBody.innerHTML = '';
+    if (this.taskbarLeftApp) this.taskbarLeftApp.innerHTML = '';
+    if (this.teamsPanel) this.teamsPanel.hide();
     this.hide();
   }
+}
+
+function appMatchesTask(app, task) {
+  if (!task) return false;
+  if (task.appType) return app.acceptsAppType?.includes(task.appType) || app.id === task.appType;
+  if (app.acceptsTaskType) return app.acceptsTaskType.includes(task.type);
+  return false;
 }

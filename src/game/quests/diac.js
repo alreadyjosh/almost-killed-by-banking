@@ -1,57 +1,76 @@
+import {
+  getDIACTicketPool,
+  getDIACAssignedTaskPool,
+  pickRandomTasks,
+} from './diacTasks.js';
+
 export function getDIACQuests(name, flags) {
+  const ticketPool = getDIACTicketPool(name);
+  const assignedPool = getDIACAssignedTaskPool(name);
+  // Guarantee: at least one Sabrina-restart task in every playthrough
+  const sabrinaTasks = assignedPool.filter(t => t.assignedBy === 'sabrina');
+  const otherTasks = assignedPool.filter(t => t.assignedBy !== 'sabrina');
+  const chosenSabrina = pickRandomTasks(sabrinaTasks, 1);
+  const chosenOthers = pickRandomTasks(otherTasks, 3);
+  const assignedTasks = [...chosenSabrina, ...chosenOthers].sort(() => Math.random() - 0.5);
+  const tickets = pickRandomTasks(ticketPool, 3);
+
+  const hugoNote = flags?.hugo_patience
+    ? [{ type: 'dialog', target: 'sabrina', speaker: 'sabrina', lines: [
+        `Übrigens ${name}, Hugo hat mir erzählt du bist ein guter Zuhörer. Sowas bleibt hängen. Gut so.`,
+      ]}]
+    : [];
+
   return [
-    { type: 'cutscene', title: 'SEMESTER 3', subtitle: 'DIAC — Application Management', text: `2. Lehrjahr. Du bist kein Neuling mehr.\nDIAC — hier landet alles was der Service Desk nicht lösen konnte.\n2nd Level Support, externe Partner, und... Gleisbier.` },
+    { type: 'cutscene', title: 'SEMESTER 3', subtitle: 'DIAC — Application Management',
+      text: `2. Lehrjahr. Du bist kein Neuling mehr.\nDIAC — hier landet alles was der Service Desk nicht lösen konnte.\n2nd Level Support, externe Partner, und... Gleisbier.` },
+
+    // Team intro via Teams
+    { type: 'dialog', target: 'sabrina', speaker: 'sabrina', lines: [
+      `Hey ${name}! Sabrina hier, deine Praxisausbildnerin bei DIAC.`,
+      `Wir sind die zweite Eskalationsstufe. Was DISD nicht lösen kann, kommt zu uns.`,
+      `Wir arbeiten viel mit externen Partnern zusammen — professionelles Auftreten ist Pflicht.`,
+      `Bei uns wird alles über den PC gemacht: Ticketsystem, Edge für Jira/Confluence, und Remote Desktop für den Jumphost.`,
+    ]},
+    ...hugoNote,
+    { type: 'dialog', target: 'simon', speaker: 'simon', lines: [`Hey ${name}! Simon. Ich bin hier für die kniffligen Fälle zuständig.`] },
+    { type: 'dialog', target: 'vuko', speaker: 'vuko', lines: [`Yo ${name}! Vuko. Bier nach der Arbeit? Gleisbier ist Tradition hier.`] },
+    { type: 'dialog', target: 'marcF', speaker: 'marcF', lines: [`Marc F. — ja, noch ein Marc bei der AKB. Willkommen!`] },
+    { type: 'dialog', target: 'victor', speaker: 'victor', lines: [`Victor. Bei externen Calls immer erst prüfen, dann antworten.`] },
+    { type: 'dialog', target: 'blertim', speaker: 'blertim', lines: [`Hey! Blertim. Die Tickets können hier richtig komplex sein — Team hilft immer.`] },
 
     { type: 'dialog', target: 'sabrina', speaker: 'sabrina', lines: [
-      `Hey ${name}! Sabrina hier, deine Praxisausbildnerin.`,
-      `Bei DIAC sind wir die zweite Eskalationsstufe.`,
-      `Was DISD nicht lösen kann, kommt zu uns.`,
-      `Wir arbeiten viel mit externen Partnern zusammen. Professionelles Auftreten ist Pflicht.`
+      `Los gehts ${name}. Setz dich hin und schau dir deine Tickets an. Wenn was Wichtiges reinkommt, ping ich dich per Teams.`,
     ]},
-    { type: 'dialog', speaker: 'simon', lines: [`Hey ${name}! Simon. Ich bin hier für die kniffligen Fälle zuständig.`] },
-    { type: 'dialog', speaker: 'vuko', lines: [`Yo ${name}! Willkommen bei den Profis. Ich bin Vuko. Bier nach der Arbeit? Gleisbier ist Tradition hier.`] },
-    { type: 'dialog', speaker: 'marcF', lines: [`Marc F. — ja, noch ein Marc bei der AKB. Willkommen!`] },
-    { type: 'dialog', speaker: 'victor', lines: [`Victor. Wenn du bei externen Calls unsicher bist, frag einfach.`] },
-    { type: 'dialog', speaker: 'blertim', lines: [`Hey! Blertim. Die Tickets können hier richtig komplex sein, aber das Team ist stark.`] },
 
+    // First batch: 2 tickets from the pool
+    tickets[0],
+    tickets[1],
+
+    // First 2 assigned tasks — one of them will typically be Sabrina restart
+    assignedTasks[0],
+    assignedTasks[1],
+
+    // Middle ticket + Vuko Gleisbier invite
+    tickets[2],
+
+    { type: 'dialog', target: 'vuko', speaker: 'vuko', absorbNextChoice: true, lines: [
+      `Feierabend nähert sich ${name}! Gleisbier heute? Das Team geht.`,
+    ]},
+    { type: 'choice', prompt: 'Vuko lädt zum Gleisbier ein.', choices: [
+      { text: 'Klar, komme mit!', score: 8, flag: 'gleisbier', response: 'Gute Entscheidung. Teambuilding zählt.' },
+      { text: 'Muss noch was fertig machen, nächstes Mal.', score: 0, response: 'Vuko: "Okay, verstehe. Ist aber Tradition!"' },
+      { text: 'Nein, hab keine Lust.', score: -3, response: 'Vuko zuckt die Schultern. Das Team merkt es.' },
+    ]},
+
+    // Rest of the assigned tasks
+    assignedTasks[2],
+    assignedTasks[3],
+
+    // Abschluss
     { type: 'dialog', target: 'sabrina', speaker: 'sabrina', lines: [
-      `${name}, hier kommt ein eskaliertes Ticket vom Service Desk.`,
-      ...(flags.hugo_patience ? [`Übrigens, Hugo von DISD hat mir erzählt dass du ein geduldiger Zuhörer bist. Gut so.`] : []),
-      `Ein ganzes Team kann nicht auf ihre Applikation zugreifen. Seit heute Morgen.`
+      `${name}, das Semester ist rum. Zeit fürs Abschlussgespräch.`,
     ]},
-    { type: 'choice', prompt: 'Ein ganzes Team (15 Leute) kann seit heute Morgen nicht auf ihre Applikation zugreifen. Was machst du?', choices: [
-      { text: 'Server-Status checken, dann Netzwerk-Logs prüfen, dann beim Hersteller nachfragen', score: 12, response: 'Systematisch! Der Application Server war abgestürzt. Schnell neugestartet.' },
-      { text: 'Alle 15 Leute einzeln anrufen und ihre Symptome erfragen', score: 2, response: 'Das dauert ewig. Simon sagt: "Wenn 15 Leute betroffen sind, ist es ein Server-Problem, nicht 15 Client-Probleme."' },
-      { text: 'Ticket zurück an DISD eskalieren — ist nicht unser Problem', score: -10, response: 'Sabrina: "WIR sind die Eskalation. Es gibt kein zurück." Peinlich.' },
-    ]},
-
-    { type: 'dialog', target: 'marcF', speaker: 'marcF', lines: [
-      `${name}, du hast einen Call mit dem externen Software-Partner in 10 Minuten.`,
-      `Es geht um einen Bug in deren Banking-Modul. Sei professionell.`
-    ]},
-    { type: 'choice', prompt: 'Im Call mit dem externen Partner: "Wir können den Fehler auf unserer Seite nicht reproduzieren."', choices: [
-      { text: '"Ich sende Ihnen unsere Logs und Screenshots mit den genauen Schritten zur Reproduktion."', score: 12, response: 'Perfekt! Mit den Logs finden sie den Bug sofort. Der Partner ist beeindruckt.' },
-      { text: '"Das liegt sicher an Ihrem Code. Bitte fixen Sie das."', score: -8, response: 'Sabrina nimmt dich nach dem Call zur Seite: "So redet man NICHT mit Partnern."' },
-      { text: '"Okay, dann ist es wohl kein Bug."', score: -5, response: 'Victor schüttelt den Kopf. "Nur weil SIE es nicht reproduzieren können heisst es nicht dass es keinen Bug gibt."' },
-    ]},
-
-    { type: 'dialog', target: 'vuko', speaker: 'vuko', lines: [
-      `Feierabend! Gleisbier-Zeit, ${name}!`,
-      `Das ganze Team geht. Kommst du mit?`
-    ]},
-    { type: 'choice', prompt: 'Das Team geht nach der Arbeit ins Gleisbier. Was machst du?', choices: [
-      { text: 'Mitgehen! Teambuilding ist wichtig.', score: 8, flag: 'gleisbier', response: 'Gute Entscheidung! Du lernst das Team von einer anderen Seite kennen. Simon erzählt Witze, Vuko bestellt eine Runde.' },
-      { text: 'Nein danke, ich muss noch lernen.', score: 0, response: 'Fleissig, aber du verpasst eine gute Gelegenheit das Team besser kennenzulernen.' },
-    ]},
-
-    { type: 'quiz', title: 'BUG ANALYSIS', question: '"Die Applikation stürzt ab wenn ich einen Umlaut (ä, ö, ü) im Suchfeld eingebe." Wahrscheinlichste Ursache?', options: [
-      { text: 'Encoding-Problem (UTF-8 vs. Latin-1)', correct: true },
-      { text: 'Die Tastatur ist kaputt', correct: false },
-      { text: 'Der Benutzer hat keine Berechtigung für Umlaute', correct: false },
-      { text: 'Windows Update fehlt', correct: false },
-    ], scoreRight: 10, scoreWrong: -5 },
-
-    { type: 'dialog', target: 'sabrina', speaker: 'sabrina', lines: [`Super Semester ${name}. Abschlussgespräch time.`] },
     { type: 'abschluss' },
   ];
 }

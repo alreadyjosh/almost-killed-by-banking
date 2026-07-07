@@ -37,6 +37,8 @@ export class UIManager {
       interactionPrompt: document.getElementById('interaction-prompt'),
       interactionText: document.getElementById('interaction-text'),
       controlsHint: document.getElementById('controls-hint'),
+      objectiveHud: document.getElementById('objective-hud'),
+      objectiveText: document.getElementById('objective-text'),
     };
 
     this.typeTimer = null;
@@ -258,15 +260,35 @@ export class UIManager {
   // ===== NOTIFICATION =====
 
   showNotification(type, text) {
+    // Queue notifications so bursts (e.g. task score + vibe score + feedback bonus arriving
+    // within the same turn) are shown in sequence instead of overwriting each other.
+    if (!this._notifQueue) this._notifQueue = [];
+    this._notifQueue.push({ type, text });
+    if (!this._notifActive) this._drainNotifQueue();
+  }
+
+  _drainNotifQueue() {
     const n = this.els.notification;
+    if (!this._notifQueue || this._notifQueue.length === 0) {
+      this._notifActive = false;
+      return;
+    }
+    this._notifActive = true;
+    const { type, text } = this._notifQueue.shift();
     n.className = type;
     n.textContent = text;
     n.style.display = 'block';
     n.style.opacity = '1';
-    setTimeout(() => {
+    // Shorter per-item when several are queued, so a burst clears quickly.
+    const hold = this._notifQueue.length > 0 ? 1200 : 1900;
+    clearTimeout(this._notifTimer);
+    this._notifTimer = setTimeout(() => {
       n.style.opacity = '0';
-      setTimeout(() => { n.style.display = 'none'; }, 300);
-    }, 2000);
+      setTimeout(() => {
+        if (this._notifQueue.length === 0) n.style.display = 'none';
+        this._drainNotifQueue();
+      }, 250);
+    }, hold);
   }
 
   // ===== LOADING BAR (DEVAP) =====
@@ -321,6 +343,16 @@ export class UIManager {
 
   hideControlsHint() {
     this.els.controlsHint.style.display = 'none';
+  }
+
+  showObjective(text) {
+    if (!this.els.objectiveHud || !this.els.objectiveText) return;
+    this.els.objectiveText.textContent = text;
+    this.els.objectiveHud.style.display = 'flex';
+  }
+
+  hideObjective() {
+    if (this.els.objectiveHud) this.els.objectiveHud.style.display = 'none';
   }
 
   // ===== INPUT =====

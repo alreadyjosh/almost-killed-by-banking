@@ -9,7 +9,10 @@ export class NPCManager {
   }
 
   clear() {
-    this.npcs.forEach(npc => this.scene.remove(npc.mesh));
+    this.npcs.forEach(npc => {
+      if (npc.dispose) npc.dispose();
+      this.scene.remove(npc.mesh);
+    });
     this.npcs = [];
   }
 

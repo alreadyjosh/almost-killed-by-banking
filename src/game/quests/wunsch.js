@@ -18,7 +18,7 @@ export function getWUNSCHQuests(name, flags) {
 
 export function getWunschSubQuests(name, flags) {
   if (flags.wunsch_disd) return [
-    { type: 'dialog', target: 'marc', speaker: 'marc', lines: [
+    { type: 'dialog', target: 'marc', speaker: 'marc', absorbNextChoice: true, lines: [
       `${name}! Schön dich wieder zu haben!`,
       `Diesmal bist du der Experte. Zeig den neuen Lehrlingen wie es geht.`
     ]},

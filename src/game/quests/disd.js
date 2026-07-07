@@ -1,4 +1,12 @@
+import { getDISDTicketPool, pickRandomTickets } from './disdTickets.js';
+
 export function getDISDQuests(name, flags) {
+  const pool = getDISDTicketPool(name);
+  // Draw 6 random tickets per playthrough — mix of types guaranteed by pool size
+  const tickets = pickRandomTickets(pool, 6);
+  const firstBatch = tickets.slice(0, 3);
+  const secondBatch = tickets.slice(3, 6);
+
   return [
     { type: 'cutscene', title: 'SEMESTER 1', subtitle: 'DISD — Service Desk', text: `Dein erster Tag als Informatik-Lehrling bei der AKB.\nDu betrittst das Gebäude mit klopfendem Herzen.\nDie IT-Abteilung... hier beginnt alles.` },
 
@@ -21,20 +29,10 @@ export function getDISDQuests(name, flags) {
       `Im Ticketsystem warten schon die ersten Anfragen auf dich.`
     ]},
 
-    { type: 'choice', location: 'computer', prompt: 'Ein Mitarbeiter ruft an: "Ich kann mich nicht bei Windows einloggen!"', choices: [
-      { text: '"Haben Sie Ihr Passwort kürzlich geändert? Versuchen Sie das alte Passwort."', score: 8, response: 'Gut gedacht! Er hatte das Passwort vergessen.' },
-      { text: '"Haben Sie den Computer schon neugestartet?"', score: 5, response: 'Klassiker. Hat aber nicht geholfen — es war das Passwort.' },
-      { text: '"Da kann ich nix machen, wenden Sie sich an Ihren Vorgesetzten."', score: -10, response: 'Marc schaut dich entsetzt an. Das ist genau unser Job!' },
-    ]},
+    // === First batch of randomly drawn tickets ===
+    ...firstBatch,
 
-    { type: 'quiz', location: 'computer', title: 'URO BANKING SOFTWARE', question: 'Ein Berater meldet: "URO zeigt Fehlermeldung 4012 beim Kontoabschluss." Was ist der erste Schritt?', options: [
-      { text: 'URO Cache leeren und neu starten', correct: true },
-      { text: 'Sofort an die Entwickler eskalieren', correct: false },
-      { text: 'Den Berater bitten morgen nochmal zu versuchen', correct: false },
-      { text: 'URO deinstallieren und neu installieren', correct: false },
-    ], scoreRight: 10, scoreWrong: -5 },
-
-    { type: 'dialog', target: 'hugo', speaker: 'hugo', lines: [
+    { type: 'dialog', target: 'hugo', speaker: 'hugo', absorbNextChoice: true, lines: [
       `${name}, komm mal her. Ich muss dir was erzählen.`,
       `1998, als wir noch mit Novell NetWare gearbeitet haben...`,
       `Da gab es einen Bug, der hat alle Drucker im ganzen Gebäude gleichzeitig...`
@@ -49,23 +47,8 @@ export function getDISDQuests(name, flags) {
       `${name}, weiter gehts. Setz dich wieder hin, es warten noch Tickets.`
     ]},
 
-    { type: 'choice', location: 'computer', prompt: 'Ein Mitarbeiter will Zugang zu vertraulichen Daten ohne Genehmigung vom Vorgesetzten.', choices: [
-      { text: 'Zugang verweigern und den korrekten Prozess erklären', score: 12, response: 'Richtig! Compliance ist bei einer Bank extrem wichtig. Marc ist beeindruckt.' },
-      { text: 'Zugang trotzdem geben — der Mitarbeiter klingt dringend', score: -15, response: 'FALSCH! Bei einer Bank gibt man NIE Zugang ohne Genehmigung! Marc ist schockiert.' },
-      { text: 'Den Vorgesetzten des Mitarbeiters direkt anrufen', score: 8, response: 'Proaktiv! Der Vorgesetzte bestätigt und du kannst den Zugang einrichten.' },
-    ]},
-
-    { type: 'choice', location: 'computer', prompt: '"WAS IST DAS FÜR EIN LADEN?! MEIN OUTLOOK GEHT SEIT 2 STUNDEN NICHT!"', choices: [
-      { text: '"Ich verstehe Ihre Frustration. Lassen Sie mich das sofort anschauen."', score: 10, response: 'Der Anrufer beruhigt sich. Professionell reagiert!' },
-      { text: '"Haben Sie schon neugestartet? Das löst 90% aller Probleme."', score: 4, response: 'Stimmt zwar, aber der Ton... Er fühlt sich nicht ernst genommen.' },
-      { text: '"Bitte beruhigen Sie sich erst mal, so kann ich Ihnen nicht helfen."', score: -3, response: 'Er wird noch wütender. Nicht die beste Strategie.' },
-    ]},
-
-    { type: 'quiz', location: 'computer', title: 'ELIGAMO', question: 'Ein Benutzer hat sich bei Eligamo ausgesperrt. Was prüfst du zuerst?', options: [
-      { text: 'Ob der Account gesperrt ist und ggf. entsperren', correct: true },
-      { text: 'Eligamo komplett neu installieren', correct: false },
-      { text: 'Den Benutzer bitten einen neuen Account zu erstellen', correct: false },
-    ], scoreRight: 8, scoreWrong: -5 },
+    // === Second batch of randomly drawn tickets ===
+    ...secondBatch,
 
     { type: 'dialog', target: 'marc', speaker: 'marc', lines: [
       `${name}, das Semester neigt sich dem Ende zu.`,

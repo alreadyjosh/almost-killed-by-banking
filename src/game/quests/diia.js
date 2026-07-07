@@ -33,7 +33,7 @@ export function getDIIAQuests(name, flags, isSem7 = false) {
       { text: '404 Not Found', correct: false },
     ], scoreRight: 10, scoreWrong: -5 },
 
-    { type: 'dialog', target: 'kevin', speaker: 'taulant', lines: [`Sprint Review in 5 Minuten. Alle müssen teilnehmen.`, `Es wird... lang.`] },
+    { type: 'dialog', target: 'taulant', speaker: 'taulant', lines: [`Sprint Review in 5 Minuten. Alle müssen teilnehmen.`, `Es wird... lang.`] },
     { type: 'dialog', speaker: 'kevin', lines: [`*flüstert* Letzte Woche hat das Review 2 Stunden gedauert. Für 3 User Stories.`] },
     { type: 'choice', prompt: 'Das Sprint Review dauert jetzt schon 90 Minuten. Jemand diskutiert die Farbe eines Buttons. Was machst du?', choices: [
       { text: 'Aufmerksam bleiben und konstruktive Kommentare einbringen', score: 8, flag: 'sprint_survived', response: 'Taulant nickt anerkennend. Die meisten schlafen nach 60 Minuten ein.' },

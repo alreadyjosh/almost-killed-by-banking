@@ -162,6 +162,17 @@ export class NPC {
     if (this.nameTagDiv) this.nameTagDiv.classList.remove('has-quest');
   }
 
+  dispose() {
+    this.hideQuestMarker();
+    this.mesh.traverse(obj => {
+      if (obj.element && obj.element.remove) obj.element.remove();
+    });
+    if (this.nameTagDiv) {
+      this.nameTagDiv.remove();
+      this.nameTagDiv = null;
+    }
+  }
+
   getRandomLine() {
     return GENERIC_LINES[Math.floor(Math.random() * GENERIC_LINES.length)];
   }
